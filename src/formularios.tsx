@@ -1,5 +1,7 @@
 import { useState } from "preact/hooks";
 import {
+  AREAS,
+  type Area,
   type Dia,
   type Habito,
   inicioDo,
@@ -10,7 +12,7 @@ import {
   mudarAgenda,
 } from "./dominio";
 import { Campo } from "./pecas";
-import { lerNumero, SEMANA } from "./textos";
+import { lerNumero, NOME_DA_AREA, SEMANA } from "./textos";
 
 const CHANCES = [
   ["Quase certa", "Talvez esteja fácil demais. Aumente até dar um frio na barriga."],
@@ -95,6 +97,7 @@ export function FormHabito({
   acao: string;
 }) {
   const [nome, setNome] = useState(inicial?.nome ?? "");
+  const [area, setArea] = useState<Area | null>(inicial?.area ?? null);
   const [meta, setMeta] = useState(inicial?.meta ?? "");
   const [minimo, setMinimo] = useState(inicial?.minimo ?? "");
   const [dias, setDias] = useState(inicial?.agendas.at(-1)?.dias ?? [0, 1, 2, 3, 4, 5, 6]);
@@ -107,12 +110,14 @@ export function FormHabito({
       onSubmit={(e) => {
         e.preventDefault();
         if (!nome.trim()) return setErro("Dê um nome ao hábito.");
+        if (!area) return setErro("Escolha a que o hábito pertence.");
         if (!meta.trim()) return setErro("Escreva a meta de um dia normal.");
         if (!minimo.trim()) return setErro("Defina o mínimo viável. É ele que segura a corrente nos dias difíceis.");
         if (dias.length === 0) return setErro("Escolha pelo menos um dia da semana.");
         if (!desde) return setErro("Escolha a data de início.");
         salvar({
           nome: nome.trim(),
+          area,
           meta: meta.trim(),
           minimo: minimo.trim(),
           agendas: mudarAgenda(inicial?.agendas ?? [], { desde: limitarAoAno(desde, ano), dias }, hoje),
@@ -120,6 +125,31 @@ export function FormHabito({
       }}
     >
       <Campo rotulo="Hábito" valor={nome} mudar={setNome} placeholder="Estudar" maxLength={40} />
+      <fieldset class="escolha">
+        <legend>Este hábito é parte de</legend>
+        <div class="areas">
+          {AREAS.map((a) => (
+            <button
+              type="button"
+              key={a}
+              aria-pressed={area === a}
+              onClick={() => {
+                setArea(a);
+                setErro("");
+              }}
+            >
+              {NOME_DA_AREA[a]}
+            </button>
+          ))}
+        </div>
+        <p class="dica" aria-live="polite">
+          {area === "misogi"
+            ? "Cada vez que você marcar este hábito, o dia do misogi também fica marcado."
+            : area
+              ? `Não mexe no misogi. Cada marca conta na área ${NOME_DA_AREA[area]}.`
+              : "Se ele ajuda no seu desafio do ano, é Misogi. Se é de outra parte da vida, escolha a área."}
+        </p>
+      </fieldset>
       <Campo rotulo="Num dia normal" valor={meta} mudar={setMeta} placeholder="45 minutos" maxLength={50} />
       <Campo
         rotulo="Mínimo viável"

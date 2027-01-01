@@ -23,6 +23,7 @@ import {
 import { recadoDoDia } from "../encorajar";
 import { guardarLembrete, HORA_PADRAO, lerLembrete } from "../lembrete";
 import { MetasDoDia, MetasPorPeriodo } from "../metas";
+import { EtiquetaDaArea } from "../pecas";
 import { Desenho, Personagem, Turma } from "../personagens";
 import { bimestre, contar, diaCurto, diaLongo, numero, SEMANA } from "../textos";
 import { CheckMisogi } from "./misogi";
@@ -149,6 +150,13 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
             <article key={i}>
               <h2>{h.nome}</h2>
               <p>{dias > 0 ? `${contar(dias, "dia seguido", "dias seguidos")}` : "comece a corrente"}</p>
+              {h.area ? (
+                <EtiquetaDaArea area={h.area} />
+              ) : (
+                <button type="button" class="escolher-area" onClick={() => abrir({ tipo: "habito", i })}>
+                  <EtiquetaDaArea area={null} />
+                </button>
+              )}
               <div class="marcas">
                 <button
                   type="button"

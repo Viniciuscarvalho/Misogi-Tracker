@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AREAS, type Area, type Dia, type Estado, fezMisogi, pecasDaArea, proximaDaArea } from "./dominio";
 import { fraseDaObra, Obra } from "./obras";
-import type { TelaProps } from "./telas/tipos";
+import type { Divisao, TelaProps } from "./telas/tipos";
 import { contar, NOME_DA_AREA } from "./textos";
 
 export const TEMPO = 60_000;
@@ -118,8 +118,13 @@ function Cartao({
             <span>Para hoje</span>
             <b>Marcar o dia, logo abaixo</b>
           </p>
+        ) : proxima?.onde === null ? (
+          <p class="banner-acao">
+            <span>{proxima.rotulo}</span>
+            <b>{proxima.texto}</b>
+          </p>
         ) : proxima ? (
-          <button type="button" class="banner-acao" onClick={() => verMetas(proxima.onde)}>
+          <button type="button" class="banner-acao" onClick={() => verMetas(proxima.onde as Divisao)}>
             <span>{proxima.rotulo}</span>
             <b>{proxima.texto}</b>
           </button>
@@ -146,4 +151,4 @@ function Cartao({
 }
 
 const temMeta = (e: Estado, area: string) =>
-  e.metas.some((m) => m.area === area) || e.doDia.some((m) => m.area === area);
+  e.metas.some((m) => m.area === area) || [...e.doDia, ...e.habitos].some((m) => m?.area === area);

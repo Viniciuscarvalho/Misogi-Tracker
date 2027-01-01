@@ -777,6 +777,51 @@ button.banner-acao b {
   border-bottom: 4px solid var(--tinta);
   overflow: hidden;
 }
+.nota-turma {
+  margin-bottom: 20px;
+}
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 1px 7px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.45;
+}
+.etiqueta .icone {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.etiqueta.do-misogi {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+.campo-verde .etiqueta.do-misogi {
+  background: #fff;
+  border-color: #fff;
+  color: var(--verde);
+}
+.etiqueta.sem-area {
+  border-style: dashed;
+  text-align: center;
+}
+.habitos .etiqueta,
+.escolher-area {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.escolher-area {
+  min-height: 44px;
+  margin-bottom: -6px;
+}
 .fila b {
   margin-top: 8px;
 }

@@ -18,7 +18,7 @@ import {
 } from "../dominio";
 import { lerLembrete } from "../lembrete";
 import { MetasDoMisogi } from "../metas";
-import { Icone } from "../pecas";
+import { EtiquetaDaArea, Icone } from "../pecas";
 import { Personagem } from "../personagens";
 import { contar, diaCurto, mesCurto, numero, SEMANA } from "../textos";
 import type { TelaProps } from "./tipos";
@@ -166,6 +166,7 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
 
       <section>
         <h2>A turma do ano</h2>
+        <p class="nota-turma">Seus hábitos, um por trimestre. A etiqueta diz se ele é do misogi ou de outra área.</p>
         <div class="fila">
           {estado.habitos.map((h, i) => (
             <button type="button" key={i} onClick={() => abrir({ tipo: "habito", i })}>
@@ -174,6 +175,7 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
               <span>
                 {mesCurto(i * 3 + 1)} a {mesCurto(i * 3 + 3)}
               </span>
+              {h && <EtiquetaDaArea area={h.area} />}
             </button>
           ))}
         </div>

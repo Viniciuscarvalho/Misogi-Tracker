@@ -1,5 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
+import type { Area } from "./dominio";
+import { NOME_DA_AREA } from "./textos";
 
 export function Folha({
   titulo,
@@ -120,3 +122,11 @@ export function Passagem({ ordem, children }: { ordem: number; children: Compone
     </div>
   );
 }
+
+/** A que um hábito pertence. O misogi vem cheio, com o portal; as outras áreas, só no contorno. */
+export const EtiquetaDaArea = ({ area }: { area: Area | null }) => (
+  <span class={`etiqueta ${area === "misogi" ? "do-misogi" : ""} ${area ? "" : "sem-area"}`}>
+    {area === "misogi" && <Icone nome="misogi" />}
+    {area ? NOME_DA_AREA[area] : "Escolher a área"}
+  </span>
+);

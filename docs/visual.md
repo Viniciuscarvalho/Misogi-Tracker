@@ -17,6 +17,7 @@ Base: a imagem "a turma da obra".
 ## Ideias que seguram o visual
 
 - **A turma cresce.** Cada trimestre traz um personagem. Na tela Hoje estão em cena só os hábitos do dia, e quem foi completo levanta os braços. Quem ainda não chegou é silhueta.
+- **O portal é do misogi.** A etiqueta do hábito vem cheia e com o portal quando é do misogi; nas outras áreas, só contorno. Nenhum personagem usa o portal na roupa.
 - **O ano é um caminho.** Trimestre, semestre e ano são trechos da mesma trilha, que sobe de janeiro até o portal. A cabeça marca hoje e as bandeiras marcam aventuras feitas.
 - **Uma marca só.** Cheia é completo, meia é mínimo, ponto no centro é em parte, vazia é vazio. Muda a forma, não só a cor.
 - **Cada área tem uma obra.** Portal, prédio, casa, árvore e reserva sobem peça por peça, em desenho a traço. É o gráfico do avanço: nada de porcentagem nem medalha.

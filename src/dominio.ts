@@ -24,6 +24,8 @@ export interface Registro {
 }
 export interface Habito {
   nome: string;
+  /** Parte do misogi ou de outra área. `null` é um hábito de antes das áreas, ainda por escolher. */
+  area: Area | null;
   meta: string;
   minimo: string;
   /** Em ordem de data. Mudar os dias cria uma agenda nova e não reescreve o passado. */
@@ -230,10 +232,14 @@ export const tirarDoDia = (e: Estado, id: string, d: Dia): Estado => ({
   }),
 });
 
-/** Tudo o que foi marcado numa área no ano. No misogi vale o dia: as metas do dia ligadas a ele já o marcam. */
+/** Tudo o que foi marcado numa área no ano. No misogi vale o dia: os hábitos e as metas do dia ligados a ele já o marcam. */
 export function pecasDaArea(e: Estado, area: Area): number {
   const doDia =
-    area === "misogi" ? e.diasMisogi.length : e.doDia.reduce((s, m) => s + (m.area === area ? m.feitas.length : 0), 0);
+    area === "misogi"
+      ? e.diasMisogi.length
+      : e.doDia.reduce((s, m) => s + (m.area === area ? m.feitas.length : 0), 0) +
+        Object.values(e.marcas).flatMap((m) => Object.keys(m).filter((i) => e.habitos[Number(i)]?.area === area))
+          .length;
   return e.metas.reduce((s, m) => s + (m.area === area ? m.meses.length + Number(m.feita) : 0), doDia);
 }
 
@@ -242,10 +248,13 @@ export function proximaDaArea(
   e: Estado,
   area: Area,
   hoje: Dia,
-): { rotulo: string; texto: string; onde: "dia" | TipoPeriodo } | null {
+): { rotulo: string; texto: string; onde: "dia" | TipoPeriodo | null } | null {
   if (anoDe(hoje) !== e.ano) return null;
   const doDia = metasDoDia(e, hoje).find((m) => m.area === area && !m.feitas.includes(hoje));
   if (doDia) return { rotulo: "Para hoje", texto: doDia.texto, onde: "dia" };
+  const habito = habitosDoDia(e, hoje).find((i) => e.habitos[i]?.area === area && !marcaDe(e, hoje, i));
+  // O hábito se marca ali mesmo, em Hoje: não há para onde ir.
+  if (habito !== undefined) return { rotulo: "Hábito de hoje", texto: (e.habitos[habito] as Habito).nome, onde: null };
   for (const tipo of Object.keys(MESES_POR) as TipoPeriodo[]) {
     const m = metasDe(e, periodoDe(tipo, hoje)).find((x) => x.area === area && !x.feita && !checada(x, mesDe(hoje)));
     if (m) return { rotulo: ROTULO[tipo], texto: m.texto, onde: tipo };
@@ -314,14 +323,15 @@ export const habitosDoDia = (e: Estado, d: Dia): number[] =>
 
 export const marcaDe = (e: Estado, d: Dia, i: number): Marca | undefined => e.marcas[d]?.[i];
 
-/** Marca o dia; repetir a mesma marca desfaz. */
+/** Marca o dia; repetir a mesma marca desfaz. Um hábito do misogi também marca o dia dele, mesmo no mínimo. */
 export function marcar(e: Estado, d: Dia, i: number, marca: Marca): Estado {
   const doDia = { ...e.marcas[d] };
   if (doDia[i] === marca) delete doDia[i];
   else doDia[i] = marca;
   const marcas = { ...e.marcas, [d]: doDia };
   if (Object.keys(doDia).length === 0) delete marcas[d];
-  return { ...e, marcas };
+  const novo = { ...e, marcas };
+  return doDia[i] && e.habitos[i]?.area === "misogi" && !fezMisogi(e, d) ? marcarMisogi(novo, d) : novo;
 }
 
 /**
@@ -449,6 +459,7 @@ const ehHabito = (h: unknown) =>
   txt(h.nome) &&
   txt(h.meta) &&
   txt(h.minimo) &&
+  ehArea(h.area) &&
   lista(h.agendas, ehAgenda) &&
   (h.agendas as Agenda[]).length > 0 &&
   (h.agendas as Agenda[]).every((a, i, todas) => i === 0 || (todas[i - 1] as Agenda).desde < a.desde);
@@ -502,6 +513,7 @@ export function lerEstado(x: unknown): Estado | null {
     ...e,
     diasMisogi: e.diasMisogi ?? [],
     doDia: e.doDia ?? [],
+    habitos: e.habitos.map((h) => h && { ...h, area: h.area ?? null }),
     metas: e.metas.map((m) => ({ ...m, area: m.area ?? null, meses: m.meses ?? [], desde: m.desde ?? 1 })),
   };
 }
