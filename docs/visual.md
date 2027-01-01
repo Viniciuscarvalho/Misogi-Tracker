@@ -24,6 +24,16 @@ Base: a imagem "a turma da obra".
 
 Revisado com os critérios da skill [impeccable](https://github.com/pbakaus/impeccable).
 
+## Movimento
+
+Segue as regras da impeccable: mover só para confirmar um toque, mostrar uma mudança ou dizer de onde a tela veio.
+
+- **Momento principal:** a peça recém-ganha cai no lugar na obra da área. Abrir a tela não repete isso.
+- **Toque:** o botão afunda na hora e volta mais devagar. O visto é riscado à mão.
+- **Passagem:** abas, divisões e períodos entram pelo lado para onde se andou. O banner acompanha o dedo.
+- **Tempo:** até 200 ms no toque, 260 ms entre telas, 420 ms no banner. Nada quica.
+- **Reduzir Movimento ligado no iPhone:** nada anda nem cai; cor e opacidade continuam confirmando.
+
 ## Referências do Mobbin
 
 - [one year](https://mobbin.com/screens/31e74b69-2334-49c3-8520-14136403d068): o ano inteiro em pontos

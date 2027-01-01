@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useId, useRef } from "preact/hooks";
+import { useEffect, useId, useRef, useState } from "preact/hooks";
 
 export function Folha({
   titulo,
@@ -12,22 +12,27 @@ export function Folha({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [saindo, setSaindo] = useState(false);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  const sair = () => {
+    setSaindo(true);
+    setTimeout(() => ref.current?.close(), 180);
+  };
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: o Esc já fecha o dialog; o clique é só para o fundo
     <dialog
       ref={ref}
-      class="folha"
+      class={saindo ? "folha saindo" : "folha"}
       aria-labelledby={id}
       onClose={fechar}
-      onClick={(e) => e.target === ref.current && ref.current?.close()}
+      onClick={(e) => e.target === ref.current && sair()}
     >
       <div class="folha-corpo">
         <div class="folha-topo">
           <h2 id={id}>{titulo}</h2>
-          <button type="button" class="redondo" aria-label="Fechar" onClick={() => ref.current?.close()}>
+          <button type="button" class="redondo" aria-label="Fechar" onClick={sair}>
             <Icone nome="x" />
           </button>
         </div>
@@ -98,3 +103,20 @@ export const Icone = ({ nome }: { nome: keyof typeof ICONES }) => (
     {ICONES[nome]}
   </svg>
 );
+
+/** Troca o conteúdo mostrando para que lado se andou. Na primeira vez, nada se move. */
+export function Passagem({ ordem, children }: { ordem: number; children: ComponentChildren }) {
+  const antes = useRef(ordem);
+  const sentido = useRef("");
+  if (ordem !== antes.current) {
+    sentido.current = ordem > antes.current ? "indo" : "voltando";
+    antes.current = ordem;
+  }
+  return (
+    <div class="passagem">
+      <div key={ordem} class={`passo ${sentido.current}`}>
+        {children}
+      </div>
+    </div>
+  );
+}

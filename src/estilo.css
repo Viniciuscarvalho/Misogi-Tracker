@@ -28,6 +28,7 @@
   --cinza: #5f5e58;
   --risco: #d3cfc5;
   --lado: 20px;
+  --chegar: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
 }
 * {
@@ -82,8 +83,19 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
+/* Movimento: o aperto responde na hora e a volta é mais lenta. O que muda de estado faz a passagem. */
+button {
+  transition:
+    transform 0.2s var(--chegar),
+    opacity 0.2s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
 button:active:not(:disabled) {
-  opacity: 0.7;
+  transform: scale(0.96);
+  opacity: 0.75;
+  transition-duration: 0.06s;
 }
 :focus-visible {
   outline: 3px solid var(--verde);
@@ -424,7 +436,6 @@ h2 {
   grid-template-columns: 1fr 124px;
   gap: 16px;
   align-items: end;
-  height: 148px;
 }
 .banner-texto {
   align-self: stretch;
@@ -457,6 +468,28 @@ button.banner-acao b {
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
+.banner-janela {
+  position: relative;
+  height: 148px;
+  margin: 0 calc(-1 * var(--lado));
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.banner-vez {
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--lado);
+  visibility: hidden;
+  transform: translateX(calc(var(--lugar) + var(--dedo, 0px)));
+  transition: transform 0.42s var(--chegar);
+}
+.banner-vez.em-cena,
+.arrastando .vizinha {
+  visibility: visible;
+}
+.arrastando .banner-vez {
+  transition: none;
+}
 .obra {
   display: block;
   width: 124px;
@@ -487,7 +520,7 @@ button.banner-acao b {
   stroke-width: 4;
 }
 .nova-peca {
-  animation: encaixar 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) 0.15s backwards;
+  animation: encaixar 0.5s var(--chegar) 0.3s backwards;
 }
 @keyframes encaixar {
   from {
@@ -646,6 +679,22 @@ button.banner-acao b {
   border: 2px solid currentColor;
   border-radius: 6px;
 }
+/* O visto é riscado à mão, da esquerda para a direita. */
+.caixa {
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.caixa .icone {
+  stroke-dasharray: 25;
+  stroke-dashoffset: 25;
+  opacity: 0;
+  transition: stroke-dashoffset 0.28s var(--chegar);
+}
+.check[aria-pressed="true"] .icone {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
 .check[aria-pressed="true"] {
   background: #fff;
   color: var(--verde);
@@ -797,6 +846,11 @@ button.banner-acao b {
   stroke: var(--tinta);
   stroke-width: 1.5;
 }
+.pedra {
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
+}
 .pedra.cheia {
   fill: var(--verde);
   stroke: var(--verde);
@@ -898,18 +952,32 @@ button.banner-acao b {
   margin: 0;
   border: 2px solid var(--tinta);
   border-radius: 6px;
-  background: var(--branco);
+  background:
+    var(--branco)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5L10 17.5L19 7'/%3E%3C/svg%3E")
+    center / 0 no-repeat;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    background-size 0.22s var(--chegar);
 }
 .lista :checked {
   border-color: var(--verde);
-  background:
-    var(--verde)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5L10 17.5L19 7'/%3E%3C/svg%3E")
-    center / 20px no-repeat;
+  background-color: var(--verde);
+  background-size: 20px;
+}
+.lista [type="checkbox"] + span {
+  text-decoration: line-through transparent;
+  transition:
+    color 0.2s,
+    text-decoration-color 0.2s;
+}
+.lista [type="checkbox"]:active {
+  transform: scale(0.88);
 }
 .lista :checked + span {
   color: var(--cinza);
-  text-decoration: line-through;
+  text-decoration-color: currentColor;
 }
 .apagar {
   width: 44px;
@@ -1003,6 +1071,9 @@ button.banner-acao b {
   padding-bottom: 0;
 }
 .repetir i {
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
   width: 22px;
   height: 22px;
   border: 2px solid var(--tinta);
@@ -1298,14 +1369,33 @@ form {
   background: var(--papel);
   color: var(--tinta);
   overscroll-behavior: contain;
-  animation: subir 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: subir 0.32s var(--chegar);
+}
+.folha.saindo {
+  animation: descer 0.18s ease-in forwards;
+}
+.folha::backdrop {
+  animation: surgir 0.2s;
+}
+.folha.saindo::backdrop {
+  animation: surgir 0.18s reverse forwards;
+}
+@keyframes descer {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
 }
 .folha::backdrop {
   background: rgb(26 26 26 / 0.55);
 }
 @keyframes subir {
   from {
-    transform: translateY(40%);
+    transform: translateY(100%);
   }
 }
 .folha-corpo {
@@ -1366,8 +1456,51 @@ body:has(dialog[open]) {
   font-weight: 900;
 }
 
+.passagem {
+  overflow-x: clip;
+}
+.tela .passagem {
+  margin: 0 calc(-1 * var(--lado));
+  padding: 0 var(--lado);
+}
+.tela .passo {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.indo {
+  --de: 28px;
+  animation: passar 0.26s var(--chegar);
+}
+.voltando {
+  --de: -28px;
+  animation: passar 0.26s var(--chegar);
+}
+@keyframes passar {
+  from {
+    transform: translateX(var(--de));
+    opacity: 0;
+  }
+}
+
+/* Menos movimento: nada anda nem cai, mas cor e opacidade ainda confirmam cada ação. */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
+  }
+  button:active:not(:disabled) {
+    transform: none;
+  }
+  .banner-vez {
+    transition: none;
+  }
+  .indo,
+  .voltando,
+  .folha,
+  .nova-peca {
+    animation: surgir 0.2s !important;
+  }
+  .folha.saindo {
+    animation: surgir 0.12s reverse forwards !important;
   }
 }

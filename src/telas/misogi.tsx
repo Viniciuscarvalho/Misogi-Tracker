@@ -75,7 +75,9 @@ export function CheckMisogi({ estado, dia, hoje, mudar }: Pick<TelaProps, "estad
   return (
     <>
       <button type="button" class="check" aria-pressed={feito} onClick={() => mudar((e) => marcarMisogi(e, dia))}>
-        <span class="caixa">{feito && <Icone nome="hoje" />}</span>
+        <span class="caixa">
+          <Icone nome="hoje" />
+        </span>
         {feito ? `Feito ${quando}` : `Atuei no misogi ${quando}`}
       </button>
       <p class="placar">

@@ -1,3 +1,4 @@
+import { useRef } from "preact/hooks";
 import type { Area } from "./dominio";
 
 /** Cada área ergue uma obra de 12 peças, de baixo para cima. Cada marca vale uma peça. */
@@ -133,6 +134,13 @@ export function fraseDaObra(area: Area, total: number): string {
 
 export function Obra({ area, total }: { area: Area; total: number }) {
   const n = pecasNaObra(total);
+  // Só a peça recém-ganha cai no lugar; abrir a tela não repete o movimento.
+  const antes = useRef(total);
+  const cresceu = useRef(false);
+  if (total !== antes.current) {
+    cresceu.current = total > antes.current;
+    antes.current = total;
+  }
   return (
     <svg class="obra" viewBox="0 0 120 120" aria-hidden="true">
       {/* O que falta fica por baixo, para o contorno claro não riscar as peças prontas. */}
@@ -140,7 +148,7 @@ export function Obra({ area, total }: { area: Area; total: number }) {
         <path key={d} d={d} class="vaga" />
       ))}
       {OBRAS[area].pecas.slice(0, n).map(([d, tom], i) => (
-        <path key={d} d={d} class={i === n - 1 ? `${tom} nova-peca` : tom} />
+        <path key={d} d={d} class={cresceu.current && i === n - 1 ? `${tom} nova-peca` : tom} />
       ))}
       <path d="M0 118H120" class="chao" />
     </svg>

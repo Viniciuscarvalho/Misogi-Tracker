@@ -21,7 +21,7 @@ import {
   somarDias,
 } from "../dominio";
 import { AvancoPorArea, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
-import { Icone } from "../pecas";
+import { Icone, Passagem } from "../pecas";
 import { diaCurto, diaLongo, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import type { Divisao, TelaProps } from "./tipos";
 
@@ -105,10 +105,10 @@ function DoDia({ estado, mudar, hoje }: Pick<TelaProps, "estado" | "mudar" | "ho
           ir={(passo) => setDia(somarDias(dia, passo))}
         />
       </header>
-      <section>
+      <Passagem ordem={diaDoAno(dia)}>
         <p class="livre antes">{diaLongo(dia)}</p>
         <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} editavel />
-      </section>
+      </Passagem>
     </>
   );
 }
@@ -118,7 +118,9 @@ export function Metas({ divisao, ...props }: TelaProps) {
   return (
     <main class="tela">
       <Divisoes atual={atual} escolher={setAtual} />
-      {atual === "dia" ? <DoDia {...props} /> : <DoPeriodo key={atual} tipo={atual} {...props} />}
+      <Passagem ordem={["dia", ...PERIODOS.map(([t]) => t)].indexOf(atual)}>
+        {atual === "dia" ? <DoDia {...props} /> : <DoPeriodo tipo={atual} {...props} />}
+      </Passagem>
     </main>
   );
 }
@@ -141,70 +143,72 @@ function DoPeriodo({
           <Setas antes={p.n > 1} depois={p.n < quantosPeriodos(tipo)} ir={(passo) => setP({ ...p, n: p.n + passo })} />
         )}
       </header>
-      <section>
-        <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
-        <ul class="lista">
-          <MetasEditaveis estado={estado} metas={metas} mudar={mudar} hoje={hoje} />
-          <li>
-            <NovaMeta
-              key={chave}
-              area={area}
-              escolher={setArea}
-              guardar={(t) =>
-                mudar((e) => ({
-                  ...e,
-                  metas: [
-                    ...e.metas,
-                    {
-                      id: crypto.randomUUID(),
-                      periodo: chave,
-                      area,
-                      texto: t,
-                      feita: false,
-                      meses: [],
-                      desde: Math.max(1, mesAtual(e, hoje)),
-                    },
-                  ],
-                }))
-              }
-            />
-          </li>
-        </ul>
-        {tipo !== "mes" && metas.length > 0 && (
-          <p class="livre">O quadrado conclui a meta. Os círculos marcam os meses em que você avançou.</p>
-        )}
-        {metas.length === 0 && (
-          <p class="livre">Escolha a área e escreva. Nem toda meta precisa estar ligada ao misogi.</p>
-        )}
-      </section>
-
-      {metas.length > 0 && (
+      <Passagem ordem={p.n}>
         <section>
-          <h2>{tipo === "mes" ? "Avanço por área" : "Áreas, mês a mês"}</h2>
-          <AvancoPorArea estado={estado} periodo={p} hoje={hoje} />
+          <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
+          <ul class="lista">
+            <MetasEditaveis estado={estado} metas={metas} mudar={mudar} hoje={hoje} />
+            <li>
+              <NovaMeta
+                key={chave}
+                area={area}
+                escolher={setArea}
+                guardar={(t) =>
+                  mudar((e) => ({
+                    ...e,
+                    metas: [
+                      ...e.metas,
+                      {
+                        id: crypto.randomUUID(),
+                        periodo: chave,
+                        area,
+                        texto: t,
+                        feita: false,
+                        meses: [],
+                        desde: Math.max(1, mesAtual(e, hoje)),
+                      },
+                    ],
+                  }))
+                }
+              />
+            </li>
+          </ul>
+          {tipo !== "mes" && metas.length > 0 && (
+            <p class="livre">O quadrado conclui a meta. Os círculos marcam os meses em que você avançou.</p>
+          )}
+          {metas.length === 0 && (
+            <p class="livre">Escolha a área e escreva. Nem toda meta precisa estar ligada ao misogi.</p>
+          )}
         </section>
-      )}
 
-      <div>
-        <h2>Seus dias</h2>
-        <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
-      </div>
+        {metas.length > 0 && (
+          <section>
+            <h2>{tipo === "mes" ? "Avanço por área" : "Áreas, mês a mês"}</h2>
+            <AvancoPorArea estado={estado} periodo={p} hoje={hoje} />
+          </section>
+        )}
 
-      {tipo === "mes" ? (
-        <Mes estado={estado} mes={p.n} hoje={hoje} />
-      ) : (
-        <Caminho estado={estado} periodo={{ tipo, n: p.n }} hoje={hoje} />
-      )}
-      <ul class="legenda" aria-hidden="true">
-        {(["completo", "minimo", "parcial", "vazio"] as const).map((s) => (
-          <li key={s}>
-            <svg viewBox="-10 -10 20 20" aria-hidden="true">
-              <Pedra situacao={s} r={8.5} />
-            </svg>
-            {SITUACAO[s]}
-          </li>
-        ))}
-      </ul>
+        <div>
+          <h2>Seus dias</h2>
+          <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
+        </div>
+
+        {tipo === "mes" ? (
+          <Mes estado={estado} mes={p.n} hoje={hoje} />
+        ) : (
+          <Caminho estado={estado} periodo={{ tipo, n: p.n }} hoje={hoje} />
+        )}
+        <ul class="legenda" aria-hidden="true">
+          {(["completo", "minimo", "parcial", "vazio"] as const).map((s) => (
+            <li key={s}>
+              <svg viewBox="-10 -10 20 20" aria-hidden="true">
+                <Pedra situacao={s} r={8.5} />
+              </svg>
+              {SITUACAO[s]}
+            </li>
+          ))}
+        </ul>
+      </Passagem>
     </>
   );
 }

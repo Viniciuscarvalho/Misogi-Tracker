@@ -3,7 +3,7 @@ import { type Armazem, DadosIlegiveis, fila } from "./armazem";
 import { type Dia, diaLocal, type Estado } from "./dominio";
 import { Folhas, Restaurar } from "./folhas";
 import { atualizar, reafirmar } from "./lembrete";
-import { Folha, Icone } from "./pecas";
+import { Folha, Icone, Passagem } from "./pecas";
 import { Aventuras } from "./telas/aventuras";
 import { Hoje } from "./telas/hoje";
 import { Inicio } from "./telas/inicio";
@@ -125,14 +125,16 @@ export function App({ armazem }: { armazem: Armazem }) {
           Não consegui salvar. Toque para tentar de novo.
         </button>
       )}
-      <Tela
-        estado={estado}
-        hoje={hoje}
-        mudar={mudar}
-        abrir={setFolha}
-        divisao={divisao}
-        verMetas={(d) => ir("metas", d)}
-      />
+      <Passagem ordem={ABAS.findIndex(([id]) => id === aba)}>
+        <Tela
+          estado={estado}
+          hoje={hoje}
+          mudar={mudar}
+          abrir={setFolha}
+          divisao={divisao}
+          verMetas={(d) => ir("metas", d)}
+        />
+      </Passagem>
       <nav class="abas" aria-label="Seções">
         {ABAS.map(([id, nome]) => (
           <button type="button" key={id} aria-current={aba === id ? "page" : undefined} onClick={() => ir(id)}>
