@@ -13,7 +13,6 @@ import {
   marcaDe,
   marcar,
   marcarMisogi,
-  mesDe,
   seteDias,
   situacaoDoDia,
   somarDias,
@@ -24,7 +23,7 @@ import { recadoDoDia } from "../encorajar";
 import { guardarLembrete, HORA_PADRAO, lerLembrete, podeLembrar } from "../lembrete";
 import { MetasDoDia, MetasPorPeriodo } from "../metas";
 import { Desenho, Personagem, Turma } from "../personagens";
-import { bimestre, contar, diaCurto, diaLongo, nomeDoMes, numero, SEMANA } from "../textos";
+import { bimestre, contar, diaCurto, diaLongo, numero, SEMANA } from "../textos";
 import { CheckMisogi } from "./misogi";
 import type { TelaProps } from "./tipos";
 
@@ -194,8 +193,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
 
       {anoDe(dia) === estado.ano && (
         <section class="metas-do-mes">
-          <h2>Check de {nomeDoMes(mesDe(dia))}</h2>
-          <p class="livre antes">Você avançou nestas metas este mês?</p>
+          <h2>Metas por período</h2>
           <MetasPorPeriodo estado={estado} dia={dia} mudar={mudar} verMetas={verMetas} />
         </section>
       )}

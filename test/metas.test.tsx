@@ -113,19 +113,22 @@ test("a meta guarda a área escolhida, e ir do texto para a área não a guarda 
   expect(raiz.querySelector(".por-area")?.textContent).toBe("Financeiro0 de 1");
 });
 
-test("uma meta do ano recebe o check do mês em Hoje, e ele aparece na área", async () => {
+test("uma meta do ano aparece só no ano, e o avanço do mês marcado em Hoje não a conclui", async () => {
   await tocar("Ano");
   await tocar("Saúde");
   await escrever("Correr 300 km");
   await sair();
   await tocar("Hoje");
   await act(() => {
-    raiz.querySelector<HTMLInputElement>(".metas-do-mes input")?.click();
+    raiz.querySelector<HTMLElement>(".metas-do-mes .avancei")?.click();
   });
   const mes = new Date().getMonth() + 1;
   expect(guardadas()).toMatchObject([{ meses: [mes], feita: false, desde: mes }]);
   await tocar("Metas");
-  expect(raiz.querySelector(".por-area")?.textContent).toBe("Saúde1 de 1");
+  expect(raiz.textContent).not.toContain("Correr 300 km");
+  await tocar("Ano");
+  expect(raiz.textContent).toContain("Correr 300 km");
+  expect(raiz.querySelectorAll('.por-area [aria-label$="completo"]')).toHaveLength(1);
 });
 
 test("escrever e marcar uma meta do dia direto em Hoje, e ir de Hoje para o período vazio", async () => {

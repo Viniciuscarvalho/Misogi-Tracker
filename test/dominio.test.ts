@@ -19,9 +19,9 @@ import {
   marcar,
   marcarMisogi,
   mesesDo,
+  metasDe,
   metasDoDia,
   metasDoMes,
-  metasQuePassamPor,
   mudarAgenda,
   novoEstado,
   periodoDe,
@@ -251,13 +251,12 @@ describe("metas por área", () => {
     ...base(),
     metas: [meta("a", "mes-4", "saude"), meta("b", "trimestre-2", "misogi"), meta("c", "mes-1"), meta("d", "ano-1")],
   };
-  const ids = (tipo: "mes" | "trimestre" | "semestre" | "ano", n: number) =>
-    metasQuePassamPor(e, { tipo, n }).map((m) => m.id);
-  it("mostra as metas que passam pelo período, maiores ou menores", () => {
-    expect(ids("mes", 4)).toEqual(["a", "b", "d"]);
-    expect(ids("trimestre", 1)).toEqual(["c", "d"]);
-    expect(ids("semestre", 2)).toEqual(["d"]);
-    expect(ids("ano", 1)).toEqual(["a", "b", "c", "d"]);
+  const ids = (tipo: "mes" | "trimestre" | "semestre" | "ano", n: number) => metasDe(e, { tipo, n }).map((m) => m.id);
+  it("cada meta aparece só no período para o qual foi escrita", () => {
+    expect(ids("mes", 4)).toEqual(["a"]);
+    expect(ids("trimestre", 2)).toEqual(["b"]);
+    expect(ids("trimestre", 1)).toEqual([]);
+    expect(ids("ano", 1)).toEqual(["d"]);
   });
   it("dá um check por mês à meta maior, sem concluir a meta, e repetir desfaz", () => {
     const d = (x: Estado) => x.metas.find((m) => m.id === "d");

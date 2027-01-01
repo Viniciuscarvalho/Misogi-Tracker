@@ -90,12 +90,22 @@ test("a notificação diz o que está em aberto e o dia só fica completo sem na
   expect(diaCompleto(fim, "2027-01-06")).toBe(false);
   expect(checarDoDia(fim, "a", d).diasMisogi).toEqual([d]);
 });
-test("o check do mês só entra no último dia dele", () => {
-  const m = { id: "m", area: null, periodo: "ano-1", texto: "Poupar", feita: false, meses: [], desde: 1 };
-  const e = { ...base, metas: [m], diasMisogi: ["2027-01-30", "2027-01-31"] };
+test("as metas de um período só entram no último dia dele", () => {
+  const m = (periodo: string) => ({
+    id: periodo,
+    area: null,
+    periodo,
+    texto: "Poupar",
+    feita: false,
+    meses: [],
+    desde: 1,
+  });
+  const metas = ["mes-1", "mes-3", "trimestre-1", "ano-1"].map(m);
+  const e = { ...base, metas, diasMisogi: ["2027-01-30", "2027-01-31", "2027-03-31"] };
   expect(diaCompleto(e, "2027-01-30")).toBe(true);
   expect(diaCompleto(e, "2027-01-31")).toBe(false);
-  expect(notificacaoDoDia(e, "2027-01-31").corpo).toBe("Janeiro termina hoje: 1 meta espera o check do mês.");
+  expect(notificacaoDoDia(e, "2027-01-31").corpo).toBe("Para encerrar hoje: 1 meta do mês.");
+  expect(notificacaoDoDia(e, "2027-03-31").corpo).toBe("Para encerrar hoje: 1 meta do mês, 1 meta do trimestre.");
 });
 test("nomes longos não estouram a notificação", () => {
   const doDia = ["a", "b", "c", "d"].map((id) => meta(id, "palavra ".repeat(15)));

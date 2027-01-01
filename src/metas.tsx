@@ -3,7 +3,6 @@ import { Pedra } from "./caminho";
 import {
   AREAS,
   type Area,
-  chavePeriodo,
   checada,
   checarDoDia,
   checarMeta,
@@ -14,9 +13,8 @@ import {
   mesAtual,
   mesDe,
   mesesDo,
+  metasDe,
   metasDoDia,
-  metasDoMes,
-  metasQuePassamPor,
   mudarMeta,
   type Periodo,
   periodoDaChave,
@@ -26,7 +24,7 @@ import {
   tirarDoDia,
 } from "./dominio";
 import { Icone } from "./pecas";
-import type { Divisao, TelaProps } from "./telas/tipos";
+import type { TelaProps } from "./telas/tipos";
 import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
 
 type Props = Pick<TelaProps, "estado" | "mudar" | "hoje"> & { metas: Meta[] };
@@ -123,7 +121,7 @@ export function MetasDoDia({
   );
 }
 
-/** Em Hoje: as metas maiores que um dia, uma parte por período, com o check do mês. */
+/** Em Hoje: cada meta só no seu período. O quadrado conclui, como em Metas; o círculo marca o avanço do mês. */
 export function MetasPorPeriodo({
   estado,
   dia,
@@ -131,35 +129,49 @@ export function MetasPorPeriodo({
   verMetas,
 }: Pick<TelaProps, "estado" | "mudar" | "verMetas"> & { dia: Dia }) {
   const mes = mesDe(dia);
-  const pedem = metasDoMes(estado, mes);
   return (
     <>
       {PERIODOS.map(([tipo, nome]) => {
         const p = periodoDe(tipo, dia);
-        const chave = chavePeriodo(p);
-        const metas = estado.metas.filter((m) => m.periodo === chave);
-        const abertas = metas.filter((m) => pedem.includes(m));
-        const concluidas = metas.filter((m) => m.feita && !abertas.includes(m));
+        const metas = metasDe(estado, p);
+        const titulo = tituloDoPeriodo(p, estado.ano);
         return (
           <div key={tipo} class="por-periodo">
             <h3>
-              {tipo === "ano" || tipo === "mes"
-                ? `${nome}: ${tituloDoPeriodo(p, estado.ano).toLowerCase()}`
-                : tituloDoPeriodo(p, estado.ano)}
-              {abertas.length > 0 && (
+              {tipo === "ano" || tipo === "mes" ? `${nome}: ${titulo.toLowerCase()}` : titulo}
+              {metas.length > 0 && (
                 <span>
-                  {abertas.filter((m) => checada(m, mes)).length} de {abertas.length}
+                  {metas.filter((m) => m.feita).length} de {metas.length}
                 </span>
               )}
             </h3>
-            {abertas.length > 0 && <CheckDoMes metas={abertas} mes={mes} mudar={mudar} semTamanho />}
-            {concluidas.map((m) => (
-              <p key={m.id} class="concluida">
-                <s>{m.texto}</s> concluída
-              </p>
-            ))}
-            {metas.length === 0 && (
-              <button type="button" class="texto" onClick={() => verMetas(tipo as Divisao)}>
+            {metas.length > 0 ? (
+              <ul class="lista">
+                {porArea(metas).flatMap((g) =>
+                  g.metas.map((m) => (
+                    <li key={m.id}>
+                      <Linha meta={m} mudar={mudar}>
+                        <small>{m.area && NOME_DA_AREA[m.area]}</small>
+                        {tipo !== "mes" && !m.feita && (
+                          <button
+                            type="button"
+                            class="avancei"
+                            aria-pressed={checada(m, mes)}
+                            onClick={() => mudar((e) => checarMeta(e, m.id, mes))}
+                          >
+                            <svg viewBox="-10 -10 20 20" aria-hidden="true">
+                              <Pedra situacao={checada(m, mes) ? "completo" : "vazio"} r={8.5} />
+                            </svg>
+                            Avancei em {nomeDoMes(mes)}
+                          </button>
+                        )}
+                      </Linha>
+                    </li>
+                  )),
+                )}
+              </ul>
+            ) : (
+              <button type="button" class="texto" onClick={() => verMetas(tipo)}>
                 Escrever a primeira meta
               </button>
             )}
@@ -238,40 +250,6 @@ function ChecksDaMeta({ meta, ate, mudar }: { meta: Meta; ate: number; mudar: Te
   );
 }
 
-/** O check de um mês: as metas dele e as maiores que passam por ele. */
-export function CheckDoMes({
-  metas,
-  mes,
-  mudar,
-  semTamanho = false,
-}: Pick<Props, "metas" | "mudar"> & { mes: number; semTamanho?: boolean }) {
-  return (
-    <ul class="lista">
-      {porArea(metas).flatMap((g) =>
-        g.metas.map((m) => {
-          const p = periodoDaChave(m.periodo);
-          const tamanho = p && p.tipo !== "mes" && `meta do ${p.tipo}`;
-          return (
-            <li key={m.id}>
-              <div class={tamanho ? "meta maior" : "meta"}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={checada(m, mes)}
-                    onChange={() => mudar((e) => checarMeta(e, m.id, mes))}
-                  />
-                  <span>{m.texto}</span>
-                </label>
-                <small>{[m.area && NOME_DA_AREA[m.area], !semTamanho && tamanho].filter(Boolean).join(", ")}</small>
-              </div>
-            </li>
-          );
-        }),
-      )}
-    </ul>
-  );
-}
-
 /** Na tela Misogi: as metas ligadas a ele, com o período ao lado. */
 export function MetasDoMisogi({ estado, metas, mudar, hoje }: Props) {
   return (
@@ -302,15 +280,14 @@ const SITUACAO = {
 
 /** Mostra que a vida anda também fora do misogi: uma linha por área. */
 export function AvancoPorArea({ estado, periodo, hoje }: { estado: Estado; periodo: Periodo; hoje: string }) {
+  const so = { ...estado, metas: metasDe(estado, periodo) };
   const ate = mesAtual(estado, hoje);
   const meses = mesesDo(periodo);
   if (periodo.tipo === "mes") {
-    // Um risco por check do mês.
-    const metas = metasDoMes(estado, periodo.n).filter((m) => ehDoMes(m) || periodo.n <= ate);
     return (
       <ul class="por-area">
-        {porArea(metas).map(({ area, metas: dela }) => {
-          const feitas = dela.filter((m) => checada(m, periodo.n)).length;
+        {porArea(so.metas).map(({ area, metas: dela }) => {
+          const feitas = dela.filter((m) => m.feita).length;
           return (
             <li key={area}>
               <b>{area ? NOME_DA_AREA[area] : "Sem área"}</b>
@@ -337,11 +314,11 @@ export function AvancoPorArea({ estado, periodo, hoje }: { estado: Estado; perio
           <span key={mes}>{meses.length > 6 ? mesCurto(mes)[0] : mesCurto(mes)}</span>
         ))}
       </li>
-      {porArea(metasQuePassamPor(estado, periodo)).map(({ area }) => (
+      {porArea(so.metas).map(({ area }) => (
         <li key={area} style={colunas}>
           <b>{area ? NOME_DA_AREA[area] : "Sem área"}</b>
           {meses.map((mes) => {
-            const s = mes > ate ? "futuro" : situacaoDaArea(estado, area, mes);
+            const s = mes > ate ? "futuro" : situacaoDaArea(so, area, mes);
             return (
               <svg key={mes} viewBox="-10 -10 20 20" role="img" aria-label={`${nomeDoMes(mes)}: ${SITUACAO[s]}`}>
                 <Pedra situacao={s} r={8.5} />

@@ -7,14 +7,12 @@ import {
   diaDaSemana,
   diaDoAno,
   type Estado,
-  ehDoMes,
   fimDoMes,
   inicioDoMes,
   intervalo,
   limitarAoAno,
   mesAtual,
-  metasDoMes,
-  metasQuePassamPor,
+  metasDe,
   type Periodo,
   periodoDe,
   quantosPeriodos,
@@ -22,9 +20,9 @@ import {
   situacaoDoDia,
   somarDias,
 } from "../dominio";
-import { AvancoPorArea, CheckDoMes, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
+import { AvancoPorArea, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
 import { Icone } from "../pecas";
-import { diaCurto, diaLongo, fraseDoPeriodo, nomeDoMes, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
+import { diaCurto, diaLongo, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import type { Divisao, TelaProps } from "./tipos";
 
 const SITUACAO = {
@@ -134,10 +132,7 @@ function DoPeriodo({
   const [p, setP] = useState<Periodo>(() => periodoDe(tipo, limitarAoAno(hoje, estado.ano)));
   const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(p);
-  const metas = estado.metas.filter((m) => m.periodo === chave);
-  const passam = metasQuePassamPor(estado, p);
-  const maiores =
-    p.tipo === "mes" && p.n <= mesAtual(estado, hoje) ? metasDoMes(estado, p.n).filter((m) => !ehDoMes(m)) : [];
+  const metas = metasDe(estado, p);
   return (
     <>
       <header class="periodo">
@@ -183,15 +178,7 @@ function DoPeriodo({
         )}
       </section>
 
-      {maiores.length > 0 && (
-        <section>
-          <h2>Check de {nomeDoMes(p.n)}</h2>
-          <p class="livre antes">Você avançou nestas metas maiores este mês?</p>
-          <CheckDoMes metas={maiores} mes={p.n} mudar={mudar} />
-        </section>
-      )}
-
-      {(tipo === "mes" ? metas.length + maiores.length : passam.length) > 0 && (
+      {metas.length > 0 && (
         <section>
           <h2>{tipo === "mes" ? "Avanço por área" : "Áreas, mês a mês"}</h2>
           <AvancoPorArea estado={estado} periodo={p} hoje={hoje} />

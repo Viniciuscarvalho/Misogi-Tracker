@@ -162,9 +162,8 @@ export const ehDoMes = (m: Meta): boolean => m.periodo.startsWith("mes-");
 export const mesAtual = (e: Estado, hoje: Dia): number =>
   anoDe(hoje) < e.ano ? 0 : anoDe(hoje) > e.ano ? 12 : mesDe(hoje);
 
-/** As metas que passam por algum mês do período, maiores ou menores que ele. */
-export const metasQuePassamPor = (e: Estado, p: Periodo): Meta[] =>
-  e.metas.filter((m) => mesesDaMeta(m).some((x) => mesesDo(p).includes(x)));
+/** As metas escritas para este período, e só elas: cada meta aparece apenas no seu tempo. */
+export const metasDe = (e: Estado, p: Periodo): Meta[] => e.metas.filter((m) => m.periodo === chavePeriodo(p));
 
 export const checada = (m: Meta, mes: number): boolean => (ehDoMes(m) ? m.feita : m.meses.includes(mes));
 
@@ -235,25 +234,28 @@ export interface EmAberto {
   misogi: boolean;
   /** Hábitos e metas do dia ainda sem marca. */
   itens: string[];
-  /** No último dia do mês, quantas metas ainda esperam o check dele. */
-  doMes: number;
+  /** Os períodos que terminam neste dia e quantas metas deles ainda não foram concluídas. */
+  encerram: { tipo: TipoPeriodo; quantas: number }[];
 }
 
 /** O que ainda falta num dia. É isso que decide se há notificação e o que ela diz. */
 export function emAberto(e: Estado, d: Dia): EmAberto {
-  const mes = mesDe(d);
   return {
     misogi: !fezMisogi(e, d),
     itens: [
       ...metasDoDia(e, d).flatMap((m) => (m.feitas.includes(d) ? [] : [m.texto])),
       ...habitosDoDia(e, d).flatMap((i) => (marcaDe(e, d, i) ? [] : [(e.habitos[i] as Habito).nome])),
     ],
-    doMes: d === fimDoMes(e.ano, mes) ? metasDoMes(e, mes).filter((m) => !checada(m, mes)).length : 0,
+    encerram: (Object.keys(MESES_POR) as TipoPeriodo[]).flatMap((tipo) => {
+      const p = periodoDe(tipo, d);
+      const quantas = limitesDo(p, e.ano)[1] === d ? metasDe(e, p).filter((m) => !m.feita).length : 0;
+      return quantas > 0 ? [{ tipo, quantas }] : [];
+    }),
   };
 }
 export function diaCompleto(e: Estado, d: Dia): boolean {
-  const { misogi, itens, doMes } = emAberto(e, d);
-  return !misogi && itens.length === 0 && doMes === 0;
+  const { misogi, itens, encerram } = emAberto(e, d);
+  return !misogi && itens.length === 0 && encerram.length === 0;
 }
 
 // ---------- hábitos ----------

@@ -30,7 +30,7 @@ O comando testa, compila, junta tudo num único Worker (`publicar/worker.mjs`) e
 
 ## Lembrete diário
 
-Quem liga o lembrete no app recebe uma notificação por dia, só se ainda houver algo em aberto no dia: misogi, hábitos, metas do dia e, no último dia do mês, o check mensal. Cada aparelho tem um Durable Object com o próprio despertador (`servidor/index.ts`). O push sai vazio e o texto (`src/encorajar.ts`) é montado no aparelho. O servidor guarda o endereço de notificação, o horário, o fuso e o último dia completo. Desligar apaga tudo.
+Quem liga o lembrete no app recebe uma notificação por dia, só se ainda houver algo em aberto no dia: misogi, hábitos, metas do dia e, no último dia de um período, as metas dele. Cada aparelho tem um Durable Object com o próprio despertador (`servidor/index.ts`). O push sai vazio e o texto (`src/encorajar.ts`) é montado no aparelho. O servidor guarda o endereço de notificação, o horário, o fuso e o último dia completo. Desligar apaga tudo.
 
 ## Onde está cada coisa
 

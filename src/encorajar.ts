@@ -7,10 +7,9 @@ import {
   emAberto,
   fezMisogi,
   limitarAoAno,
-  mesDe,
   somarDias,
 } from "./dominio";
-import { contar, nomeDoMes } from "./textos";
+import { contar } from "./textos";
 
 export interface Recado {
   titulo: string;
@@ -79,6 +78,7 @@ export function recadoDoDia(e: Estado, dia: Dia): Recado {
 
 const curto = (t: string, limite = 110) => (t.length > limite ? `${t.slice(0, limite - 1).trimEnd()}…` : t);
 
+const NOME = { mes: "mês", trimestre: "trimestre", semestre: "semestre", ano: "ano" };
 const SO_ITENS = [
   "O misogi de hoje está feito. Se couber mais um passo: {i}.",
   "O principal já foi. Ainda dá tempo de: {i}.",
@@ -88,22 +88,22 @@ const SO_ITENS = [
 /** A notificação do dia: o recado do misogi e o que mais está em aberto, com os nomes que a pessoa deu. */
 export function notificacaoDoDia(e: Estado, dia: Dia): Recado {
   const { titulo, corpo } = recadoDoDia(e, dia);
-  const { misogi, itens, doMes } = emAberto(e, dia);
+  const { misogi, itens, encerram } = emAberto(e, dia);
   const nomes = itens.slice(0, 2).map((t) => curto(t.replace(/[.\s]+$/, ""), 40));
   const lista = itens.length > 2 ? `${nomes.join(", ")} e mais ${itens.length - 2}` : nomes.join(" e ");
   const frases: string[] = [];
-  if (misogi || (itens.length === 0 && doMes === 0)) frases.push(corpo);
+  if (misogi || (itens.length === 0 && encerram.length === 0)) frases.push(corpo);
   if (itens.length > 0)
     frases.push(
       misogi
         ? `Também para hoje: ${lista}.`
         : (SO_ITENS[diaDoAno(dia) % SO_ITENS.length] as string).replace("{i}", () => lista),
     );
-  if (doMes > 0)
-    frases.push(
-      `${nomeDoMes(mesDe(dia))} termina hoje: ${contar(doMes, "meta espera", "metas esperam")} o check do mês.`,
-    );
-  return { titulo, corpo: frases.map((f) => f.charAt(0).toUpperCase() + f.slice(1)).join(" ") };
+  if (encerram.length > 0) {
+    const partes = encerram.map(({ tipo, quantas }) => `${contar(quantas, "meta", "metas")} do ${NOME[tipo]}`);
+    frases.push(`Para encerrar hoje: ${partes.join(", ")}.`);
+  }
+  return { titulo, corpo: frases.join(" ") };
 }
 
 /** Os recados dos próximos dias, para a notificação ter texto mesmo sem o app ser aberto. */
