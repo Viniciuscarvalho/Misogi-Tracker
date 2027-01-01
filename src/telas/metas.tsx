@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Caminho, Pedra } from "../caminho";
 import {
   chavePeriodo,
@@ -58,9 +58,61 @@ function Mes({ estado, mes, hoje }: { estado: Estado; mes: number; hoje: Dia }) 
   );
 }
 
+/**
+ * No iPhone, o OK do teclado só tira o foco, sem enviar o formulário. Por isso a meta é guardada
+ * sempre que a pessoa sai do campo: fechando o teclado, trocando de tela ou deixando o app.
+ */
+function NovaMeta({ guardar }: { guardar: (texto: string) => void }) {
+  const [texto, setTexto] = useState("");
+  const escrito = useRef("");
+  const ultimoGuardar = useRef(guardar);
+  ultimoGuardar.current = guardar;
+  const escrever = (t: string) => {
+    escrito.current = t;
+    setTexto(t);
+  };
+  const concluir = () => {
+    const t = escrito.current.trim();
+    escrever("");
+    if (t) ultimoGuardar.current(t);
+  };
+  useEffect(() => {
+    const aoEsconder = () => document.visibilityState === "hidden" && concluir();
+    window.addEventListener("pagehide", concluir);
+    document.addEventListener("visibilitychange", aoEsconder);
+    return () => {
+      window.removeEventListener("pagehide", concluir);
+      document.removeEventListener("visibilitychange", aoEsconder);
+      concluir();
+    };
+  }, []);
+  return (
+    <form
+      class="nova"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        concluir();
+      }}
+    >
+      <input
+        type="text"
+        aria-label="Nova meta"
+        placeholder="Escrever uma meta"
+        maxLength={120}
+        enterkeyhint="done"
+        value={texto}
+        onInput={(ev) => escrever(ev.currentTarget.value)}
+        onBlur={concluir}
+      />
+      <button class="redondo" aria-label="Adicionar meta">
+        <Icone nome="mais" />
+      </button>
+    </form>
+  );
+}
+
 export function Metas({ estado, mudar, hoje }: TelaProps) {
   const [p, setP] = useState<Periodo>(() => periodoDe("mes", limitarAoAno(hoje, estado.ano)));
-  const [texto, setTexto] = useState("");
   const chave = chavePeriodo(p);
   const metas = estado.metas.filter((m) => m.periodo === chave);
   const { tipo } = p;
@@ -103,24 +155,6 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
           </div>
         )}
       </header>
-      <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
-
-      {tipo === "mes" ? (
-        <Mes estado={estado} mes={p.n} hoje={hoje} />
-      ) : (
-        <Caminho estado={estado} periodo={{ tipo, n: p.n }} hoje={hoje} />
-      )}
-      <ul class="legenda" aria-hidden="true">
-        {(["completo", "minimo", "parcial", "vazio"] as const).map((s) => (
-          <li key={s}>
-            <svg viewBox="-10 -10 20 20" aria-hidden="true">
-              <Pedra situacao={s} r={8.5} />
-            </svg>
-            {SITUACAO[s]}
-          </li>
-        ))}
-      </ul>
-
       <section>
         <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
         <ul class="lista">
@@ -150,35 +184,40 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
             </li>
           ))}
           <li>
-            <form
-              class="nova"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                const t = texto.trim();
-                if (!t) return;
+            <NovaMeta
+              key={chave}
+              guardar={(t) =>
                 mudar((e) => ({
                   ...e,
                   metas: [...e.metas, { id: crypto.randomUUID(), periodo: chave, texto: t, feita: false }],
-                }));
-                setTexto("");
-              }}
-            >
-              <input
-                type="text"
-                aria-label="Nova meta"
-                placeholder="Escrever uma meta"
-                maxLength={120}
-                enterkeyhint="done"
-                value={texto}
-                onInput={(ev) => setTexto(ev.currentTarget.value)}
-              />
-              <button class="redondo" aria-label="Adicionar meta">
-                <Icone nome="mais" />
-              </button>
-            </form>
+                }))
+              }
+            />
           </li>
         </ul>
+        {metas.length === 0 && <p class="dica">Pode ser qualquer coisa, mesmo sem ligação com o seu misogi.</p>}
       </section>
+
+      <div>
+        <h2>Seus dias</h2>
+        <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
+      </div>
+
+      {tipo === "mes" ? (
+        <Mes estado={estado} mes={p.n} hoje={hoje} />
+      ) : (
+        <Caminho estado={estado} periodo={{ tipo, n: p.n }} hoje={hoje} />
+      )}
+      <ul class="legenda" aria-hidden="true">
+        {(["completo", "minimo", "parcial", "vazio"] as const).map((s) => (
+          <li key={s}>
+            <svg viewBox="-10 -10 20 20" aria-hidden="true">
+              <Pedra situacao={s} r={8.5} />
+            </svg>
+            {SITUACAO[s]}
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }

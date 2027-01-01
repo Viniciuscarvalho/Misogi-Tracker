@@ -540,7 +540,7 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: -28px;
+  margin-bottom: -12px;
   min-height: 44px;
 }
 .periodo > div {
@@ -702,6 +702,11 @@ h2 {
 }
 .apagar .icone {
   width: 18px;
+}
+.dica {
+  padding-top: 12px;
+  color: var(--cinza);
+  text-wrap: pretty;
 }
 .nova {
   flex: 1;

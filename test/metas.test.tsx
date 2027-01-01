@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+
+import { render } from "preact";
+import { act } from "preact/test-utils";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { App } from "../src/app";
+import { armazemLocal } from "../src/armazem";
+import type { Estado } from "../src/dominio";
+
+const estado: Estado = {
+  versao: 1,
+  ano: new Date().getFullYear(),
+  misogi: { titulo: "Ler 30 livros", motivo: "", alvo: 30, unidade: "livros", concluidoEm: null },
+  registros: [],
+  habitos: [null, null, null, null],
+  marcas: {},
+  aventuras: [null, null, null, null, null, null],
+  metas: [],
+};
+
+let raiz: HTMLElement;
+const guardadas = () => JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").metas as Estado["metas"];
+const campo = () => raiz.querySelector<HTMLInputElement>('[aria-label="Nova meta"]') as HTMLInputElement;
+const tocar = (nome: string) =>
+  act(() => {
+    [...raiz.querySelectorAll("button")].find((b) => b.textContent === nome)?.click();
+  });
+const avisar = (alvo: EventTarget, tipo: string) =>
+  act(() => {
+    alvo.dispatchEvent(new Event(tipo, { bubbles: tipo === "submit", cancelable: true }));
+  });
+const escrever = (texto: string) =>
+  act(() => {
+    campo().value = texto;
+    campo().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+beforeEach(async () => {
+  localStorage.setItem("misogi.v1", JSON.stringify(estado));
+  raiz = document.body.appendChild(document.createElement("div"));
+  act(() => render(<App armazem={armazemLocal(localStorage)} />, raiz));
+  await vi.waitFor(() => expect(raiz.querySelector(".abas")).not.toBeNull());
+  await tocar("Metas");
+});
+afterEach(() => {
+  act(() => render(null, raiz));
+  raiz.remove();
+  localStorage.clear();
+});
+
+test.each([
+  ["Mês", "mes-"],
+  ["Trimestre", "trimestre-"],
+  ["Semestre", "semestre-"],
+  ["Ano", "ano-1"],
+])("%s: fechar o teclado guarda a meta", async (nome, chave) => {
+  await tocar(nome);
+  await escrever("Visitar minha avó");
+  await avisar(campo(), "blur");
+  expect(guardadas()).toMatchObject([{ texto: "Visitar minha avó", feita: false }]);
+  expect(guardadas()[0]?.periodo.startsWith(chave)).toBe(true);
+  expect(raiz.querySelector(".lista")?.textContent).toContain("Visitar minha avó");
+  expect(campo().value).toBe("");
+});
+
+test("trocar de aba com o teclado aberto guarda a meta uma vez só", async () => {
+  await escrever("Aprender a nadar");
+  await tocar("Hoje");
+  await tocar("Metas");
+  expect(guardadas().map((m) => m.texto)).toEqual(["Aprender a nadar"]);
+  expect(raiz.querySelector(".lista")?.textContent).toContain("Aprender a nadar");
+});
+
+test("trocar de período guarda a meta no período em que foi escrita", async () => {
+  await escrever("Aprender a nadar");
+  await tocar("Ano");
+  expect(guardadas()).toMatchObject([{ texto: "Aprender a nadar", periodo: expect.stringMatching(/^mes-/) }]);
+  expect(campo().value).toBe("");
+});
+
+test("fechar o app no meio guarda a meta", async () => {
+  await escrever("Aprender a nadar");
+  await avisar(window, "pagehide");
+  expect(guardadas().map((m) => m.texto)).toEqual(["Aprender a nadar"]);
+});
+
+test("o botão não guarda a meta em dobro, nem uma meta vazia", async () => {
+  await escrever("Aprender a nadar");
+  await avisar(campo(), "blur");
+  await avisar(campo().form as HTMLFormElement, "submit");
+  await escrever("   ");
+  await avisar(campo(), "blur");
+  expect(guardadas()).toHaveLength(1);
+});
