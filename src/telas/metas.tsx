@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { Caminho, Pedra } from "../caminho";
 import {
-  AREAS,
   type Area,
   chavePeriodo,
   type Dia,
   diaDaSemana,
+  diaDoAno,
   type Estado,
   ehDoMes,
   fimDoMes,
@@ -20,11 +20,12 @@ import {
   quantosPeriodos,
   resumo,
   situacaoDoDia,
+  somarDias,
 } from "../dominio";
-import { AvancoPorArea, CheckDoMes, MetasEditaveis } from "../metas";
+import { AvancoPorArea, CheckDoMes, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
 import { Icone } from "../pecas";
-import { diaCurto, fraseDoPeriodo, NOME_DA_AREA, nomeDoMes, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
-import type { TelaProps } from "./tipos";
+import { diaCurto, diaLongo, fraseDoPeriodo, nomeDoMes, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
+import type { Divisao, TelaProps } from "./tipos";
 
 const SITUACAO = {
   livre: "sem hábito",
@@ -65,133 +66,84 @@ function Mes({ estado, mes, hoje }: { estado: Estado; mes: number; hoje: Dia }) 
   );
 }
 
-/**
- * No iPhone, o OK do teclado só tira o foco, sem enviar o formulário. Por isso a meta é guardada
- * sempre que a pessoa sai do campo: fechando o teclado, trocando de tela ou deixando o app.
- */
-function NovaMeta({
-  area,
-  escolher,
-  guardar,
-}: {
-  area: Area | null;
-  escolher: (a: Area | null) => void;
-  guardar: (texto: string) => void;
-}) {
-  const [texto, setTexto] = useState("");
-  const escrito = useRef("");
-  const ultimoGuardar = useRef(guardar);
-  ultimoGuardar.current = guardar;
-  const escrever = (t: string) => {
-    escrito.current = t;
-    setTexto(t);
-  };
-  const concluir = () => {
-    const t = escrito.current.trim();
-    escrever("");
-    if (t) ultimoGuardar.current(t);
-  };
-  useEffect(() => {
-    const aoEsconder = () => document.visibilityState === "hidden" && concluir();
-    window.addEventListener("pagehide", concluir);
-    document.addEventListener("visibilitychange", aoEsconder);
-    return () => {
-      window.removeEventListener("pagehide", concluir);
-      document.removeEventListener("visibilitychange", aoEsconder);
-      concluir();
-    };
-  }, []);
+function Divisoes({ atual, escolher }: { atual: Divisao; escolher: (d: Divisao) => void }) {
+  const todas: [Divisao, string][] = [["dia", "Dia"], ...PERIODOS];
   return (
-    <form
-      class="nova-meta"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        concluir();
-      }}
-      onFocusOut={(ev) => {
-        // Ir do texto para a área ainda é escrever a mesma meta.
-        if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) concluir();
-      }}
-    >
-      <div class="nova">
-        <input
-          type="text"
-          aria-label="Nova meta"
-          placeholder="Escrever uma meta"
-          maxLength={120}
-          enterkeyhint="done"
-          value={texto}
-          onInput={(ev) => escrever(ev.currentTarget.value)}
-        />
-        <button class="redondo" aria-label="Adicionar meta">
-          <Icone nome="mais" />
+    <div class="segmentos" role="group" aria-label="Período">
+      {todas.map(([d, nome]) => (
+        <button type="button" key={d} aria-pressed={atual === d} onClick={() => escolher(d)}>
+          {nome}
         </button>
-      </div>
-      <div class="areas" role="group" aria-label="Área da nova meta">
-        {AREAS.map((a) => (
-          <button
-            type="button"
-            key={a}
-            aria-pressed={area === a}
-            // Mantém o teclado aberto: escolher a área não pode guardar a meta antes da hora.
-            onPointerDown={(ev) => ev.preventDefault()}
-            onMouseDown={(ev) => ev.preventDefault()}
-            onClick={() => escolher(area === a ? null : a)}
-          >
-            {NOME_DA_AREA[a]}
-          </button>
-        ))}
-      </div>
-    </form>
+      ))}
+    </div>
   );
 }
 
-export function Metas({ estado, mudar, hoje }: TelaProps) {
-  const [p, setP] = useState<Periodo>(() => periodoDe("mes", limitarAoAno(hoje, estado.ano)));
+function Setas({ antes, depois, ir }: { antes: boolean; depois: boolean; ir: (passo: 1 | -1) => void }) {
+  return (
+    <div>
+      <button type="button" class="redondo" aria-label="Período anterior" disabled={!antes} onClick={() => ir(-1)}>
+        <Icone nome="esquerda" />
+      </button>
+      <button type="button" class="redondo" aria-label="Próximo período" disabled={!depois} onClick={() => ir(1)}>
+        <Icone nome="direita" />
+      </button>
+    </div>
+  );
+}
+
+/** Metas de um dia qualquer do ano: dá para planejar os próximos e rever os anteriores. */
+function DoDia({ estado, mudar, hoje }: Pick<TelaProps, "estado" | "mudar" | "hoje">) {
+  const inicial = limitarAoAno(hoje, estado.ano);
+  const [dia, setDia] = useState(inicial);
+  const nome = { [hoje]: "Hoje", [somarDias(hoje, 1)]: "Amanhã", [somarDias(hoje, -1)]: "Ontem" }[dia];
+  return (
+    <>
+      <header class="periodo">
+        <h1>{nome ?? diaCurto(dia)}</h1>
+        <Setas
+          antes={diaDoAno(dia) > 1}
+          depois={dia < `${estado.ano}-12-31`}
+          ir={(passo) => setDia(somarDias(dia, passo))}
+        />
+      </header>
+      <section>
+        <p class="livre antes">{diaLongo(dia)}</p>
+        <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} editavel />
+      </section>
+    </>
+  );
+}
+
+export function Metas({ divisao, ...props }: TelaProps) {
+  const [atual, setAtual] = useState(divisao);
+  return (
+    <main class="tela">
+      <Divisoes atual={atual} escolher={setAtual} />
+      {atual === "dia" ? <DoDia {...props} /> : <DoPeriodo key={atual} tipo={atual} {...props} />}
+    </main>
+  );
+}
+
+function DoPeriodo({
+  tipo,
+  estado,
+  mudar,
+  hoje,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { tipo: Periodo["tipo"] }) {
+  const [p, setP] = useState<Periodo>(() => periodoDe(tipo, limitarAoAno(hoje, estado.ano)));
   const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(p);
   const metas = estado.metas.filter((m) => m.periodo === chave);
   const passam = metasQuePassamPor(estado, p);
   const maiores =
     p.tipo === "mes" && p.n <= mesAtual(estado, hoje) ? metasDoMes(estado, p.n).filter((m) => !ehDoMes(m)) : [];
-  const { tipo } = p;
   return (
-    <main class="tela">
-      <div class="segmentos" role="group" aria-label="Período">
-        {PERIODOS.map(([t, nome]) => (
-          <button
-            type="button"
-            key={t}
-            aria-pressed={tipo === t}
-            onClick={() => setP(periodoDe(t, limitarAoAno(hoje, estado.ano)))}
-          >
-            {nome}
-          </button>
-        ))}
-      </div>
+    <>
       <header class="periodo">
         <h1>{tituloDoPeriodo(p, estado.ano)}</h1>
         {tipo !== "ano" && (
-          <div>
-            <button
-              type="button"
-              class="redondo"
-              aria-label="Período anterior"
-              disabled={p.n === 1}
-              onClick={() => setP({ ...p, n: p.n - 1 })}
-            >
-              <Icone nome="esquerda" />
-            </button>
-            <button
-              type="button"
-              class="redondo"
-              aria-label="Próximo período"
-              disabled={p.n === quantosPeriodos(tipo)}
-              onClick={() => setP({ ...p, n: p.n + 1 })}
-            >
-              <Icone nome="direita" />
-            </button>
-          </div>
+          <Setas antes={p.n > 1} depois={p.n < quantosPeriodos(tipo)} ir={(passo) => setP({ ...p, n: p.n + passo })} />
         )}
       </header>
       <section>
@@ -266,6 +218,6 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
           </li>
         ))}
       </ul>
-    </main>
+    </>
   );
 }

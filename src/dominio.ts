@@ -55,6 +55,16 @@ export interface Meta {
   /** Mês em que foi escrita. Antes dele, nada é cobrado. */
   desde: number;
 }
+/** O que a pessoa quer fazer num dia. Vale só para ele ou se repete todo dia. */
+export interface MetaDoDia {
+  id: string;
+  area: Area | null;
+  texto: string;
+  desde: Dia;
+  /** O último dia em que vale; `null` enquanto se repete. Só para um dia: igual a `desde`. */
+  ate: Dia | null;
+  feitas: Dia[];
+}
 export interface Estado {
   versao: 1;
   ano: number;
@@ -69,6 +79,7 @@ export interface Estado {
   /** Uma por bimestre. */
   aventuras: (Aventura | null)[];
   metas: Meta[];
+  doDia: MetaDoDia[];
 }
 
 // ---------- calendário ----------
@@ -190,10 +201,60 @@ export const mudarMeta = (e: Estado, id: string, mudanca: Partial<Omit<Meta, "id
 });
 
 /** Misogi primeiro, depois as outras áreas, e por fim o que ainda não tem área. */
-export const porArea = (metas: Meta[]): { area: Area | null; metas: Meta[] }[] =>
+export const porArea = <T extends { area: Area | null }>(metas: T[]): { area: Area | null; metas: T[] }[] =>
   [...AREAS, null]
     .map((area) => ({ area, metas: metas.filter((m) => m.area === area) }))
     .filter((g) => g.metas.length > 0);
+
+// ---------- metas do dia ----------
+
+export const metasDoDia = (e: Estado, d: Dia): MetaDoDia[] =>
+  e.doDia.filter((m) => m.desde <= d && (m.ate === null || d <= m.ate));
+
+/** Cumprir uma meta do dia ligada ao misogi também marca o dia dele. Desfazer não tira essa marca. */
+export function checarDoDia(e: Estado, id: string, d: Dia): Estado {
+  const meta = e.doDia.find((m) => m.id === id);
+  if (!meta) return e;
+  const fez = !meta.feitas.includes(d);
+  const feitas = fez ? [...meta.feitas, d].sort() : meta.feitas.filter((x) => x !== d);
+  const novo = { ...e, doDia: e.doDia.map((m) => (m.id === id ? { ...m, feitas } : m)) };
+  return fez && meta.area === "misogi" && !fezMisogi(e, d) ? marcarMisogi(novo, d) : novo;
+}
+
+/** Tira a meta do dia em diante. O que já foi feito antes continua guardado. */
+export const tirarDoDia = (e: Estado, id: string, d: Dia): Estado => ({
+  ...e,
+  doDia: e.doDia.flatMap((m) => {
+    if (m.id !== id) return [m];
+    if (m.desde >= d) return [];
+    return [{ ...m, ate: somarDias(d, -1), feitas: m.feitas.filter((x) => x < d) }];
+  }),
+});
+
+export interface EmAberto {
+  misogi: boolean;
+  /** Hábitos e metas do dia ainda sem marca. */
+  itens: string[];
+  /** No último dia do mês, quantas metas ainda esperam o check dele. */
+  doMes: number;
+}
+
+/** O que ainda falta num dia. É isso que decide se há notificação e o que ela diz. */
+export function emAberto(e: Estado, d: Dia): EmAberto {
+  const mes = mesDe(d);
+  return {
+    misogi: !fezMisogi(e, d),
+    itens: [
+      ...metasDoDia(e, d).flatMap((m) => (m.feitas.includes(d) ? [] : [m.texto])),
+      ...habitosDoDia(e, d).flatMap((i) => (marcaDe(e, d, i) ? [] : [(e.habitos[i] as Habito).nome])),
+    ],
+    doMes: d === fimDoMes(e.ano, mes) ? metasDoMes(e, mes).filter((m) => !checada(m, mes)).length : 0,
+  };
+}
+export function diaCompleto(e: Estado, d: Dia): boolean {
+  const { misogi, itens, doMes } = emAberto(e, d);
+  return !misogi && itens.length === 0 && doMes === 0;
+}
 
 // ---------- hábitos ----------
 
@@ -331,6 +392,7 @@ export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Es
     marcas: {},
     aventuras: [null, null, null, null, null, null],
     metas: [],
+    doDia: [],
   };
 }
 
@@ -372,6 +434,8 @@ const ehMeta = (m: unknown) =>
   ehArea(m.area) &&
   (m.meses === undefined || lista(m.meses, ehMes)) &&
   (m.desde === undefined || ehMes(m.desde));
+const ehMetaDoDia = (m: unknown) =>
+  obj(m) && txt(m.id) && ehArea(m.area) && txt(m.texto) && ehDia(m.desde) && diaOuNada(m.ate) && lista(m.feitas, ehDia);
 const ehMarcas = (m: unknown) =>
   obj(m) &&
   Object.entries(m).every(
@@ -398,13 +462,15 @@ export function lerEstado(x: unknown): Estado | null {
     lista(x.habitos, (h) => h === null || ehHabito(h), 4) &&
     ehMarcas(x.marcas) &&
     lista(x.aventuras, (a) => a === null || ehAventura(a), 6) &&
-    lista(x.metas, ehMeta);
+    lista(x.metas, ehMeta) &&
+    (x.doDia === undefined || lista(x.doDia, ehMetaDoDia));
   if (!ok) return null;
-  // Dados gravados por versões anteriores não têm `diasMisogi` nem a área e os checks das metas.
+  // Dados gravados por versões anteriores não têm `diasMisogi`, `doDia` nem a área e os checks das metas.
   const e = x as unknown as Estado;
   return {
     ...e,
     diasMisogi: e.diasMisogi ?? [],
+    doDia: e.doDia ?? [],
     metas: e.metas.map((m) => ({ ...m, area: m.area ?? null, meses: m.meses ?? [], desde: m.desde ?? 1 })),
   };
 }

@@ -4,11 +4,13 @@ import {
   diaDoAno,
   diasNoAno,
   type Estado,
+  emAberto,
   fezMisogi,
   limitarAoAno,
+  mesDe,
   somarDias,
 } from "./dominio";
-import { contar } from "./textos";
+import { contar, nomeDoMes } from "./textos";
 
 export interface Recado {
   titulo: string;
@@ -49,7 +51,7 @@ const VOLTA = [
 ];
 const FEITO = [
   "Mais um risco na parede. Até amanhã.",
-  "Está marcado. Agora é descansar.",
+  "Está marcado. Esse dia já é seu.",
   "Você apareceu hoje. É isso que conta.",
   "Feito. O caminho ficou um dia mais curto.",
 ];
@@ -75,14 +77,41 @@ export function recadoDoDia(e: Estado, dia: Dia): Recado {
   return { titulo, corpo: corpo.replace("{n}", String(n)).replace("{t}", contar(total, "dia", "dias")) };
 }
 
-const curto = (t: string) => (t.length > 110 ? `${t.slice(0, 109).trimEnd()}…` : t);
+const curto = (t: string, limite = 110) => (t.length > limite ? `${t.slice(0, limite - 1).trimEnd()}…` : t);
+
+const SO_ITENS = [
+  "O misogi de hoje está feito. Se couber mais um passo: {i}.",
+  "O principal já foi. Ainda dá tempo de: {i}.",
+  "Misogi marcado. Para fechar o dia: {i}.",
+];
+
+/** A notificação do dia: o recado do misogi e o que mais está em aberto, com os nomes que a pessoa deu. */
+export function notificacaoDoDia(e: Estado, dia: Dia): Recado {
+  const { titulo, corpo } = recadoDoDia(e, dia);
+  const { misogi, itens, doMes } = emAberto(e, dia);
+  const nomes = itens.slice(0, 2).map((t) => curto(t.replace(/[.\s]+$/, ""), 40));
+  const lista = itens.length > 2 ? `${nomes.join(", ")} e mais ${itens.length - 2}` : nomes.join(" e ");
+  const frases: string[] = [];
+  if (misogi || (itens.length === 0 && doMes === 0)) frases.push(corpo);
+  if (itens.length > 0)
+    frases.push(
+      misogi
+        ? `Também para hoje: ${lista}.`
+        : (SO_ITENS[diaDoAno(dia) % SO_ITENS.length] as string).replace("{i}", () => lista),
+    );
+  if (doMes > 0)
+    frases.push(
+      `${nomeDoMes(mesDe(dia))} termina hoje: ${contar(doMes, "meta espera", "metas esperam")} o check do mês.`,
+    );
+  return { titulo, corpo: frases.map((f) => f.charAt(0).toUpperCase() + f.slice(1)).join(" ") };
+}
 
 /** Os recados dos próximos dias, para a notificação ter texto mesmo sem o app ser aberto. */
 export function recadosAdiante(e: Estado, hoje: Dia, quantos = 120): Record<Dia, Recado> {
   const recados: Record<Dia, Recado> = {};
   for (let i = 0; i < quantos; i++) {
     const d = somarDias(hoje, i);
-    if (limitarAoAno(d, e.ano) === d) recados[d] = recadoDoDia(e, d);
+    if (limitarAoAno(d, e.ano) === d) recados[d] = notificacaoDoDia(e, d);
   }
   return recados;
 }

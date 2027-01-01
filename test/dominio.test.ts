@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chavePeriodo,
+  checarDoDia,
   checarMeta,
   corrente,
   correnteMisogi,
@@ -18,6 +19,7 @@ import {
   marcar,
   marcarMisogi,
   mesesDo,
+  metasDoDia,
   metasDoMes,
   metasQuePassamPor,
   mudarAgenda,
@@ -29,6 +31,7 @@ import {
   seteDias,
   situacaoDaArea,
   situacaoDoDia,
+  tirarDoDia,
   trocar,
 } from "../src/dominio";
 import { lerNumero } from "../src/textos";
@@ -286,4 +289,29 @@ describe("metas por área", () => {
     expect(lerEstado({ ...base(), metas: [antiga] })?.metas).toEqual([{ ...antiga, area: null, meses: [], desde: 1 }]);
     expect(lerEstado({ ...base(), metas: [{ ...antiga, area: "outra" }] })).toBeNull();
   });
+});
+
+it("meta do dia vale só para ele; a repetida segue até ser parada, sem perder o que foi feito", () => {
+  const e0 = novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" });
+  const comum = { area: null, desde: "2027-01-05", feitas: [] };
+  let e: Estado = {
+    ...e0,
+    doDia: [
+      { ...comum, id: "so", texto: "Só hoje", ate: "2027-01-05" },
+      { ...comum, id: "todo", texto: "Todo dia", ate: null },
+    ],
+  };
+  const ids = (d: string) => metasDoDia(e, d).map((m) => m.id);
+  expect([ids("2027-01-04"), ids("2027-01-05"), ids("2027-02-01")]).toEqual([[], ["so", "todo"], ["todo"]]);
+  e = checarDoDia(checarDoDia(e, "todo", "2027-01-05"), "todo", "2027-01-07");
+  e = tirarDoDia(e, "todo", "2027-01-07");
+  expect([ids("2027-01-06"), ids("2027-01-07")]).toEqual([["todo"], []]);
+  expect(e.doDia[1]?.feitas).toEqual(["2027-01-05"]);
+  e = tirarDoDia(e, "so", "2027-01-05");
+  expect(e.doDia).toHaveLength(1);
+  expect(lerEstado(JSON.parse(JSON.stringify(e)))).toEqual(e);
+});
+it("dados gravados antes das metas do dia continuam abrindo", () => {
+  const { doDia: _, ...antigo } = novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" });
+  expect(lerEstado(antigo)?.doDia).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { autorizacao, diaNoFuso, enderecoValido, lerLembrete, novasChaves, proximoEnvio } from "../servidor/push";
-import { intervalo, marcarMisogi, novoEstado } from "../src/dominio";
-import { recadoDoDia, recadosAdiante } from "../src/encorajar";
+import { checarDoDia, diaCompleto, intervalo, marcarMisogi, novoEstado } from "../src/dominio";
+import { notificacaoDoDia, recadoDoDia, recadosAdiante } from "../src/encorajar";
 
 const base = novoEstado(2027, { titulo: "Ler", motivo: "Porque sim", alvo: 30, unidade: "livros" });
 const ano = intervalo("2027-01-01", "2027-12-31");
@@ -65,4 +65,39 @@ test("a assinatura confere com a chave pública e vale menos de um dia", async (
   const { aud, exp, sub } = JSON.parse(Buffer.from(corpo, "base64url").toString());
   expect({ aud, sub }).toEqual({ aud: "https://web.push.apple.com", sub: "https://app.exemplo" });
   expect(exp - agora / 1000).toBeLessThan(86_400);
+});
+
+const meta = (id: string, texto: string, area: "misogi" | "financeiro" | null = null, ate: string | null = null) => ({
+  id,
+  area,
+  texto,
+  desde: "2027-01-01",
+  ate,
+  feitas: [],
+});
+test("a notificação diz o que está em aberto e o dia só fica completo sem nada faltando", () => {
+  const d = "2027-01-05";
+  const e = { ...base, doDia: [meta("a", "Ler 10 páginas", "misogi"), meta("b", "Anotar gastos.", "financeiro")] };
+  expect(notificacaoDoDia(e, d).corpo).toContain("Também para hoje: Ler 10 páginas e Anotar gastos.");
+  // A meta ligada ao misogi marca o dia dele.
+  const meio = checarDoDia(e, "a", d);
+  expect(meio.diasMisogi).toEqual([d]);
+  expect(diaCompleto(meio, d)).toBe(false);
+  expect(notificacaoDoDia(meio, d).corpo).toContain("Anotar gastos.");
+  expect(notificacaoDoDia(meio, d).corpo).not.toContain("Ler 10");
+  const fim = checarDoDia(meio, "b", d);
+  expect(diaCompleto(fim, d)).toBe(true);
+  expect(diaCompleto(fim, "2027-01-06")).toBe(false);
+  expect(checarDoDia(fim, "a", d).diasMisogi).toEqual([d]);
+});
+test("o check do mês só entra no último dia dele", () => {
+  const m = { id: "m", area: null, periodo: "ano-1", texto: "Poupar", feita: false, meses: [], desde: 1 };
+  const e = { ...base, metas: [m], diasMisogi: ["2027-01-30", "2027-01-31"] };
+  expect(diaCompleto(e, "2027-01-30")).toBe(true);
+  expect(diaCompleto(e, "2027-01-31")).toBe(false);
+  expect(notificacaoDoDia(e, "2027-01-31").corpo).toBe("Janeiro termina hoje: 1 meta espera o check do mês.");
+});
+test("nomes longos não estouram a notificação", () => {
+  const doDia = ["a", "b", "c", "d"].map((id) => meta(id, "palavra ".repeat(15)));
+  for (const d of ano) expect(notificacaoDoDia({ ...base, doDia }, d).corpo.length).toBeLessThan(260);
 });

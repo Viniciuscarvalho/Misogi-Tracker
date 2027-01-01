@@ -17,6 +17,7 @@ const estado: Estado = {
   marcas: {},
   aventuras: [null, null, null, null, null, null],
   metas: [],
+  doDia: [],
 };
 
 let raiz: HTMLElement;
@@ -125,4 +126,19 @@ test("uma meta do ano recebe o check do mês em Hoje, e ele aparece na área", a
   expect(guardadas()).toMatchObject([{ meses: [mes], feita: false, desde: mes }]);
   await tocar("Metas");
   expect(raiz.querySelector(".por-area")?.textContent).toBe("Saúde1 de 1");
+});
+
+test("escrever e marcar uma meta do dia direto em Hoje, e ir de Hoje para o período vazio", async () => {
+  await tocar("Hoje");
+  await escrever("Ler 10 páginas");
+  await tocar("Misogi");
+  await sair();
+  const lidas = () => JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").doDia;
+  await vi.waitFor(() => expect(lidas()).toHaveLength(1));
+  expect(lidas()[0]).toMatchObject({ texto: "Ler 10 páginas", area: "misogi" });
+  act(() => raiz.querySelector<HTMLInputElement>(".metas-de-hoje [type=checkbox]")?.click());
+  await vi.waitFor(() => expect(lidas()[0].feitas).toHaveLength(1));
+  expect(JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").diasMisogi).toEqual(lidas()[0].feitas);
+  act(() => raiz.querySelectorAll<HTMLElement>(".por-periodo .texto")[2]?.click());
+  expect(raiz.querySelector('.segmentos [aria-pressed="true"]')?.textContent).toBe("Semestre");
 });

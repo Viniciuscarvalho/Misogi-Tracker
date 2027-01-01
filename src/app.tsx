@@ -9,7 +9,7 @@ import { Hoje } from "./telas/hoje";
 import { Inicio } from "./telas/inicio";
 import { Metas } from "./telas/metas";
 import { TelaMisogi } from "./telas/misogi";
-import type { FolhaAberta } from "./telas/tipos";
+import type { Divisao, FolhaAberta } from "./telas/tipos";
 
 const ABAS = [
   ["hoje", "Hoje", Hoje],
@@ -38,6 +38,7 @@ export function App({ armazem }: { armazem: Armazem }) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [carga, setCarga] = useState<"lendo" | "pronto" | Error>("lendo");
   const [aba, setAba] = useState<(typeof ABAS)[number][0]>("hoje");
+  const [divisao, setDivisao] = useState<Divisao>("mes");
   const [folha, setFolha] = useState<FolhaAberta | null>(null);
   const [restaurando, setRestaurando] = useState(false);
   const [semSalvar, setSemSalvar] = useState(false);
@@ -59,7 +60,7 @@ export function App({ armazem }: { armazem: Armazem }) {
   // Sem internet, o recado do dia fica desatualizado até a próxima abertura, e isso basta.
   useEffect(() => {
     if (estado) atualizar(estado, hoje).catch(() => {});
-  }, [estado?.diasMisogi, estado?.misogi, hoje]);
+  }, [estado, hoje]);
 
   // Duas mudanças podem chegar antes da tela se redesenhar. Cada uma parte da mais nova, sem apagar a outra.
   const atual = useRef(estado);
@@ -112,6 +113,11 @@ export function App({ armazem }: { armazem: Armazem }) {
     );
 
   const Tela = ABAS.find(([id]) => id === aba)?.[2] ?? Hoje;
+  const ir = (para: typeof aba, d: Divisao = "mes") => {
+    setDivisao(d);
+    setAba(para);
+    scrollTo(0, 0);
+  };
   return (
     <>
       {semSalvar && (
@@ -119,18 +125,17 @@ export function App({ armazem }: { armazem: Armazem }) {
           Não consegui salvar. Toque para tentar de novo.
         </button>
       )}
-      <Tela estado={estado} hoje={hoje} mudar={mudar} abrir={setFolha} />
+      <Tela
+        estado={estado}
+        hoje={hoje}
+        mudar={mudar}
+        abrir={setFolha}
+        divisao={divisao}
+        verMetas={(d) => ir("metas", d)}
+      />
       <nav class="abas" aria-label="Seções">
         {ABAS.map(([id, nome]) => (
-          <button
-            type="button"
-            key={id}
-            aria-current={aba === id ? "page" : undefined}
-            onClick={() => {
-              setAba(id);
-              scrollTo(0, 0);
-            }}
-          >
+          <button type="button" key={id} aria-current={aba === id ? "page" : undefined} onClick={() => ir(id)}>
             <Icone nome={id} />
             {nome}
           </button>

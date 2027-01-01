@@ -1,4 +1,4 @@
-import { type Dia, type Estado, fezMisogi } from "./dominio";
+import { type Dia, diaCompleto, type Estado } from "./dominio";
 import { recadosAdiante } from "./encorajar";
 
 /** O lembrete diário deste aparelho. Não faz parte do Estado: uma cópia restaurada em outro lugar não o liga lá. */
@@ -82,11 +82,18 @@ export async function reafirmar() {
   if (l?.situacao === "ligado" && podeLembrar() && Notification.permission === "granted") await assinar(l, null);
 }
 
-/** Deixa os próximos recados no aparelho e conta ao servidor só se o dia já foi marcado. */
-export async function atualizar(estado: Estado, hoje: Dia) {
+let ultima: Promise<unknown> = Promise.resolve();
+
+/** Deixa os próximos recados no aparelho e conta ao servidor só se o dia está completo. Uma por vez: a última vale. */
+export function atualizar(estado: Estado, hoje: Dia): Promise<void> {
+  const esta = ultima.then(() => enviarDia(estado, hoje));
+  ultima = esta.catch(() => {});
+  return esta;
+}
+async function enviarDia(estado: Estado, hoje: Dia) {
   const l = lerLembrete();
   if (l?.situacao !== "ligado") return;
   const gaveta = await caches.open("lembrete");
   await gaveta.put("./recados", Response.json(recadosAdiante(estado, hoje)));
-  await pedir(`${l.id}/dia`, { dia: fezMisogi(estado, hoje) ? hoje : null });
+  await pedir(`${l.id}/dia`, { dia: diaCompleto(estado, hoje) ? hoje : null });
 }

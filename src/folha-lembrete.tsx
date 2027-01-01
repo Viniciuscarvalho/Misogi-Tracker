@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { type Dia, type Estado, fezMisogi, somarDias } from "./dominio";
-import { recadoDoDia } from "./encorajar";
+import { type Dia, diaCompleto, type Estado, somarDias } from "./dominio";
+import { notificacaoDoDia } from "./encorajar";
 import { Erro } from "./formularios";
 import {
   atualizar,
@@ -23,8 +23,8 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const ligado = lembrete?.situacao === "ligado";
-  // Com o dia já marcado, o próximo lembrete é o de amanhã.
-  const recado = recadoDoDia(estado, fezMisogi(estado, hoje) ? somarDias(hoje, 1) : hoje);
+  // Com o dia completo, o próximo lembrete é o de amanhã.
+  const recado = notificacaoDoDia(estado, diaCompleto(estado, hoje) ? somarDias(hoje, 1) : hoje);
 
   // A chave chega antes do toque, para o pedido de permissão sair direto dele.
   useEffect(() => {
@@ -49,7 +49,10 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
 
   return (
     <Folha titulo="Lembrete diário" fechar={fechar}>
-      <p>Um toque por dia, só se você ainda não tiver marcado o misogi. Marcou antes? O dia fica em silêncio.</p>
+      <p>
+        Um toque por dia, só com o que ainda estiver em aberto: o misogi, os hábitos e as metas do dia. Fez tudo antes?
+        O dia fica em silêncio.
+      </p>
       <div class="previa">
         <b>{recado.titulo}</b>
         <span>{recado.corpo}</span>
@@ -109,7 +112,7 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
       <Erro texto={erro} />
       <p class="dica" aria-live="polite">
         {aviso ||
-          "O servidor guarda só o endereço de notificação deste aparelho, o horário, o fuso e o último dia marcado. Suas metas e textos não saem daqui."}
+          "O servidor guarda só o endereço de notificação deste aparelho, o horário, o fuso e o último dia em que você completou tudo. Suas metas e textos não saem daqui."}
       </p>
     </Folha>
   );

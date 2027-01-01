@@ -14,7 +14,6 @@ import {
   marcar,
   marcarMisogi,
   mesDe,
-  metasDoMes,
   seteDias,
   situacaoDoDia,
   somarDias,
@@ -23,13 +22,13 @@ import {
 } from "../dominio";
 import { recadoDoDia } from "../encorajar";
 import { guardarLembrete, HORA_PADRAO, lerLembrete, podeLembrar } from "../lembrete";
-import { CheckDoMes } from "../metas";
+import { MetasDoDia, MetasPorPeriodo } from "../metas";
 import { Desenho, Personagem, Turma } from "../personagens";
 import { bimestre, contar, diaCurto, diaLongo, nomeDoMes, numero, SEMANA } from "../textos";
 import { CheckMisogi } from "./misogi";
 import type { TelaProps } from "./tipos";
 
-export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
+export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
   const [escolhido, setEscolhido] = useState<Dia | null>(null);
   const dia = escolhido ?? hoje;
   // Ao virar o dia ou voltar para o app, a tela volta para hoje: marcar pensando em hoje não pode mexer em ontem.
@@ -44,7 +43,6 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
   const bi = bimestreDe(hoje) - 1;
   const aventura = estado.aventuras[bi];
   const faltaHabito = !estado.habitos[tri] && anoDe(hoje) === estado.ano;
-  const doMes = anoDe(hoje) === estado.ano ? metasDoMes(estado, mesDe(hoje)) : [];
   const ontem = somarDias(hoje, -1);
   const [dispensou, setDispensou] = useState(false);
   const convidar = !dispensou && anoDe(hoje) === estado.ano && podeLembrar() && !lerLembrete();
@@ -110,10 +108,17 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         </button>
       </section>
 
+      {anoDe(dia) === estado.ano && (
+        <section class="metas-de-hoje">
+          <h2>{dia === hoje ? "Metas de hoje" : `Metas de ${diaCurto(dia)}`}</h2>
+          <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
+        </section>
+      )}
+
       {convidar && (
         <section class="convite">
           <h2>Quer um toque por dia?</h2>
-          <p>Às {HORA_PADRAO}, ou na hora que você escolher. Só nos dias em que o misogi ainda não estiver marcado.</p>
+          <p>Às {HORA_PADRAO}, ou na hora que você escolher. Só nos dias em que ainda houver algo em aberto.</p>
           <div>
             <button type="button" class="principal" onClick={() => abrir({ tipo: "lembrete" })}>
               Ver o lembrete
@@ -187,10 +192,11 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         )}
       </section>
 
-      {doMes.length > 0 && (
+      {anoDe(dia) === estado.ano && (
         <section class="metas-do-mes">
-          <h2>Check de {nomeDoMes(mesDe(hoje))}</h2>
-          <CheckDoMes metas={doMes} mes={mesDe(hoje)} mudar={mudar} />
+          <h2>Check de {nomeDoMes(mesDe(dia))}</h2>
+          <p class="livre antes">Você avançou nestas metas este mês?</p>
+          <MetasPorPeriodo estado={estado} dia={dia} mudar={mudar} verMetas={verMetas} />
         </section>
       )}
 

@@ -1,25 +1,33 @@
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Pedra } from "./caminho";
 import {
   AREAS,
   type Area,
+  chavePeriodo,
   checada,
+  checarDoDia,
   checarMeta,
+  type Dia,
   type Estado,
   ehDoMes,
   type Meta,
   mesAtual,
+  mesDe,
   mesesDo,
+  metasDoDia,
   metasDoMes,
   metasQuePassamPor,
   mudarMeta,
   type Periodo,
   periodoDaChave,
+  periodoDe,
   porArea,
   situacaoDaArea,
+  tirarDoDia,
 } from "./dominio";
 import { Icone } from "./pecas";
-import type { TelaProps } from "./telas/tipos";
-import { mesCurto, NOME_DA_AREA, nomeDoMes, tituloDoPeriodo } from "./textos";
+import type { Divisao, TelaProps } from "./telas/tipos";
+import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
 
 type Props = Pick<TelaProps, "estado" | "mudar" | "hoje"> & { metas: Meta[] };
 
@@ -45,6 +53,120 @@ function Linha({
       </label>
       {children}
     </div>
+  );
+}
+
+/** As metas de um dia, com o campo para escrever outra. Em Metas dá também para apagar. */
+export function MetasDoDia({
+  estado,
+  dia,
+  hoje,
+  mudar,
+  editavel = false,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { dia: Dia; editavel?: boolean }) {
+  const [area, setArea] = useState<Area | null>(null);
+  const [repete, setRepete] = useState(false);
+  const metas = metasDoDia(estado, dia);
+  return (
+    <ul class="lista">
+      {porArea(metas).flatMap((g) =>
+        g.metas.map((m) => (
+          <li key={m.id}>
+            <div class="meta">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={m.feitas.includes(dia)}
+                  disabled={dia > hoje}
+                  onChange={() => mudar((e) => checarDoDia(e, m.id, dia))}
+                />
+                <span>{m.texto}</span>
+              </label>
+              <small>
+                {[
+                  m.area && NOME_DA_AREA[m.area],
+                  m.ate !== m.desde && "todo dia",
+                  m.ate !== m.desde && m.feitas.length > 0 && `feita ${contar(m.feitas.length, "vez", "vezes")}`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </small>
+            </div>
+            {/* Num dia que já passou, apagar uma meta que se repete levaria junto o que veio depois. */}
+            {editavel && (m.ate === m.desde || dia >= hoje) && (
+              <button
+                type="button"
+                class="apagar"
+                aria-label={m.ate === m.desde ? `Apagar a meta ${m.texto}` : `Parar de repetir ${m.texto}`}
+                onClick={() => mudar((e) => tirarDoDia(e, m.id, dia))}
+              >
+                <Icone nome="x" />
+              </button>
+            )}
+          </li>
+        )),
+      )}
+      <li>
+        <NovaMeta
+          area={area}
+          escolher={setArea}
+          repete={repete}
+          repetir={setRepete}
+          guardar={(texto) => {
+            const nova = { id: crypto.randomUUID(), area, texto, desde: dia, ate: repete ? null : dia, feitas: [] };
+            mudar((e) => ({ ...e, doDia: [...e.doDia, nova] }));
+            setRepete(false);
+          }}
+        />
+      </li>
+    </ul>
+  );
+}
+
+/** Em Hoje: as metas maiores que um dia, uma parte por período, com o check do mês. */
+export function MetasPorPeriodo({
+  estado,
+  dia,
+  mudar,
+  verMetas,
+}: Pick<TelaProps, "estado" | "mudar" | "verMetas"> & { dia: Dia }) {
+  const mes = mesDe(dia);
+  const pedem = metasDoMes(estado, mes);
+  return (
+    <>
+      {PERIODOS.map(([tipo, nome]) => {
+        const p = periodoDe(tipo, dia);
+        const chave = chavePeriodo(p);
+        const metas = estado.metas.filter((m) => m.periodo === chave);
+        const abertas = metas.filter((m) => pedem.includes(m));
+        const concluidas = metas.filter((m) => m.feita && !abertas.includes(m));
+        return (
+          <div key={tipo} class="por-periodo">
+            <h3>
+              {tipo === "ano" || tipo === "mes"
+                ? `${nome}: ${tituloDoPeriodo(p, estado.ano).toLowerCase()}`
+                : tituloDoPeriodo(p, estado.ano)}
+              {abertas.length > 0 && (
+                <span>
+                  {abertas.filter((m) => checada(m, mes)).length} de {abertas.length}
+                </span>
+              )}
+            </h3>
+            {abertas.length > 0 && <CheckDoMes metas={abertas} mes={mes} mudar={mudar} semTamanho />}
+            {concluidas.map((m) => (
+              <p key={m.id} class="concluida">
+                <s>{m.texto}</s> concluída
+              </p>
+            ))}
+            {metas.length === 0 && (
+              <button type="button" class="texto" onClick={() => verMetas(tipo as Divisao)}>
+                Escrever a primeira meta
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </>
   );
 }
 
@@ -117,7 +239,12 @@ function ChecksDaMeta({ meta, ate, mudar }: { meta: Meta; ate: number; mudar: Te
 }
 
 /** O check de um mês: as metas dele e as maiores que passam por ele. */
-export function CheckDoMes({ metas, mes, mudar }: Pick<Props, "metas" | "mudar"> & { mes: number }) {
+export function CheckDoMes({
+  metas,
+  mes,
+  mudar,
+  semTamanho = false,
+}: Pick<Props, "metas" | "mudar"> & { mes: number; semTamanho?: boolean }) {
   return (
     <ul class="lista">
       {porArea(metas).flatMap((g) =>
@@ -135,7 +262,7 @@ export function CheckDoMes({ metas, mes, mudar }: Pick<Props, "metas" | "mudar">
                   />
                   <span>{m.texto}</span>
                 </label>
-                <small>{[m.area && NOME_DA_AREA[m.area], tamanho].filter(Boolean).join(", ")}</small>
+                <small>{[m.area && NOME_DA_AREA[m.area], !semTamanho && tamanho].filter(Boolean).join(", ")}</small>
               </div>
             </li>
           );
@@ -224,5 +351,104 @@ export function AvancoPorArea({ estado, periodo, hoje }: { estado: Estado; perio
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * No iPhone, o OK do teclado só tira o foco, sem enviar o formulário. Por isso a meta é guardada
+ * sempre que a pessoa sai do campo: fechando o teclado, trocando de tela ou deixando o app.
+ */
+export function NovaMeta({
+  area,
+  escolher,
+  guardar,
+  repete,
+  repetir,
+}: {
+  area: Area | null;
+  escolher: (a: Area | null) => void;
+  guardar: (texto: string) => void;
+  /** Só nas metas do dia. */
+  repete?: boolean;
+  repetir?: (r: boolean) => void;
+}) {
+  const [texto, setTexto] = useState("");
+  const escrito = useRef("");
+  const ultimoGuardar = useRef(guardar);
+  ultimoGuardar.current = guardar;
+  const escrever = (t: string) => {
+    escrito.current = t;
+    setTexto(t);
+  };
+  const concluir = () => {
+    const t = escrito.current.trim();
+    escrever("");
+    if (t) ultimoGuardar.current(t);
+  };
+  useEffect(() => {
+    const aoEsconder = () => document.visibilityState === "hidden" && concluir();
+    window.addEventListener("pagehide", concluir);
+    document.addEventListener("visibilitychange", aoEsconder);
+    return () => {
+      window.removeEventListener("pagehide", concluir);
+      document.removeEventListener("visibilitychange", aoEsconder);
+      concluir();
+    };
+  }, []);
+  return (
+    <form
+      class="nova-meta"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        concluir();
+      }}
+      onFocusOut={(ev) => {
+        // Ir do texto para a área ainda é escrever a mesma meta.
+        if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) concluir();
+      }}
+    >
+      <div class="nova">
+        <input
+          type="text"
+          aria-label="Nova meta"
+          placeholder="Escrever uma meta"
+          maxLength={120}
+          enterkeyhint="done"
+          value={texto}
+          onInput={(ev) => escrever(ev.currentTarget.value)}
+        />
+        <button class="redondo" aria-label="Adicionar meta">
+          <Icone nome="mais" />
+        </button>
+      </div>
+      <div class="areas" role="group" aria-label="Área da nova meta">
+        {AREAS.map((a) => (
+          <button
+            type="button"
+            key={a}
+            aria-pressed={area === a}
+            // Mantém o teclado aberto: escolher a área não pode guardar a meta antes da hora.
+            onPointerDown={(ev) => ev.preventDefault()}
+            onMouseDown={(ev) => ev.preventDefault()}
+            onClick={() => escolher(area === a ? null : a)}
+          >
+            {NOME_DA_AREA[a]}
+          </button>
+        ))}
+      </div>
+      {repetir && (
+        <button
+          type="button"
+          class="repetir"
+          aria-pressed={repete}
+          onPointerDown={(ev) => ev.preventDefault()}
+          onMouseDown={(ev) => ev.preventDefault()}
+          onClick={() => repetir(!repete)}
+        >
+          <i aria-hidden="true" />
+          Repetir todo dia
+        </button>
+      )}
+    </form>
   );
 }
