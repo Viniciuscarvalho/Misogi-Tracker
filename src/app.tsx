@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { type Armazem, DadosIlegiveis, fila } from "./armazem";
+import { type Dia, diaLocal, type Estado } from "./dominio";
+import { Folhas, Restaurar } from "./folhas";
+import { Folha, Icone } from "./pecas";
+import { Aventuras } from "./telas/aventuras";
+import { Hoje } from "./telas/hoje";
+import { Inicio } from "./telas/inicio";
+import { Metas } from "./telas/metas";
+import { TelaMisogi } from "./telas/misogi";
+import type { FolhaAberta } from "./telas/tipos";
+
+const ABAS = [
+  ["hoje", "Hoje", Hoje],
+  ["metas", "Metas", Metas],
+  ["misogi", "Misogi", TelaMisogi],
+  ["aventuras", "Aventuras", Aventuras],
+] as const;
+
+/** O dia de hoje, atualizado quando o app volta para a frente ou a meia-noite passa. */
+function useHoje(): Dia {
+  const [hoje, setHoje] = useState(() => diaLocal(new Date()));
+  useEffect(() => {
+    const ver = () => setHoje(diaLocal(new Date()));
+    const t = setInterval(ver, 30_000);
+    document.addEventListener("visibilitychange", ver);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", ver);
+    };
+  }, []);
+  return hoje;
+}
+
+export function App({ armazem }: { armazem: Armazem }) {
+  const hoje = useHoje();
+  const [estado, setEstado] = useState<Estado | null>(null);
+  const [carga, setCarga] = useState<"lendo" | "pronto" | Error>("lendo");
+  const [aba, setAba] = useState<(typeof ABAS)[number][0]>("hoje");
+  const [folha, setFolha] = useState<FolhaAberta | null>(null);
+  const [restaurando, setRestaurando] = useState(false);
+  const [semSalvar, setSemSalvar] = useState(false);
+  const gravador = useMemo(() => fila(armazem, setSemSalvar), [armazem]);
+
+  useEffect(() => {
+    armazem.ler().then(
+      (e) => {
+        setEstado(e);
+        setCarga("pronto");
+      },
+      (erro: Error) => setCarga(erro),
+    );
+  }, [armazem]);
+
+  const aplicar = (e: Estado) => {
+    setEstado(e);
+    gravador.gravar(e);
+  };
+  const mudar = (f: (e: Estado) => Estado) => estado && aplicar(f(estado));
+
+  if (carga === "lendo") return null;
+  if (carga instanceof Error)
+    return (
+      <main class="tela">
+        <h1>Não consegui abrir seus dados</h1>
+        <p>{carga.message} Nada foi apagado.</p>
+        {carga instanceof DadosIlegiveis && (
+          <textarea aria-label="Dados salvos" readOnly rows={6} value={carga.bruto} />
+        )}
+        <Restaurar
+          temDados
+          restaurar={(e) => {
+            aplicar(e);
+            setCarga("pronto");
+          }}
+        />
+      </main>
+    );
+
+  if (!estado)
+    return (
+      <>
+        <Inicio hoje={hoje} comecar={aplicar} restaurar={() => setRestaurando(true)} />
+        {restaurando && (
+          <Folha titulo="Restaurar uma cópia" fechar={() => setRestaurando(false)}>
+            <Restaurar restaurar={aplicar} />
+          </Folha>
+        )}
+      </>
+    );
+
+  const Tela = ABAS.find(([id]) => id === aba)?.[2] ?? Hoje;
+  return (
+    <>
+      {semSalvar && (
+        <button type="button" class="alerta" onClick={gravador.tentarDeNovo}>
+          Não consegui salvar. Toque para tentar de novo.
+        </button>
+      )}
+      <Tela estado={estado} hoje={hoje} mudar={mudar} abrir={setFolha} />
+      <nav class="abas" aria-label="Seções">
+        {ABAS.map(([id, nome]) => (
+          <button
+            type="button"
+            key={id}
+            aria-current={aba === id ? "page" : undefined}
+            onClick={() => {
+              setAba(id);
+              scrollTo(0, 0);
+            }}
+          >
+            <Icone nome={id} />
+            {nome}
+          </button>
+        ))}
+      </nav>
+      {folha && <Folhas aberta={folha} estado={estado} hoje={hoje} mudar={mudar} fechar={() => setFolha(null)} />}
+    </>
+  );
+}

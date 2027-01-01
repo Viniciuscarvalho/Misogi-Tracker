@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import {
+  chavePeriodo,
+  corrente,
+  diaDoAno,
+  diasNoAno,
+  type Estado,
+  fracaoMisogi,
+  type Habito,
+  habitosDoDia,
+  inicioSugerido,
+  intervalo,
+  lerCopia,
+  lerEstado,
+  limitesDo,
+  marcar,
+  mesesDo,
+  novoEstado,
+  periodoDe,
+  quantosPeriodos,
+  resumo,
+  semanaDe,
+  situacaoDoDia,
+  trocar,
+} from "../src/dominio";
+
+const TODOS = [0, 1, 2, 3, 4, 5, 6];
+const habito = (desde: string, dias = TODOS): Habito => ({
+  nome: "ler",
+  meta: "45 min",
+  minimo: "2 páginas",
+  dias,
+  desde,
+});
+const base = (): Estado => ({
+  ...novoEstado(2027, { titulo: "Ler 30 livros", motivo: "", alvo: 30, unidade: "livros" }),
+  habitos: [habito("2027-01-01"), null, null, null],
+});
+const marcarVarios = (e: Estado, dias: string[], marca: "completo" | "minimo" = "completo", i = 0) =>
+  dias.reduce((acc, d) => marcar(acc, d, i, marca), e);
+
+describe("calendário", () => {
+  it("conta os dias de 2027 e de um ano bissexto", () => {
+    expect(diaDoAno("2027-01-01")).toBe(1);
+    expect(diasNoAno(2027)).toBe(365);
+    expect(diasNoAno(2028)).toBe(366);
+  });
+  it("começa a semana no domingo e atravessa o ano", () => {
+    expect(semanaDe("2027-01-01")[0]).toBe("2026-12-27");
+    expect(semanaDe("2027-01-01")[6]).toBe("2027-01-02");
+  });
+});
+
+describe("períodos", () => {
+  it("cobre o ano sem sobrar nem faltar dia em cada visão", () => {
+    for (const tipo of ["mes", "trimestre", "semestre", "ano"] as const) {
+      const dias = Array.from({ length: quantosPeriodos(tipo) }, (_, i) =>
+        intervalo(...limitesDo({ tipo, n: i + 1 }, 2027)),
+      ).flat();
+      expect(dias).toEqual(intervalo("2027-01-01", "2027-12-31"));
+    }
+  });
+  it("acha o período de um dia", () => {
+    expect(chavePeriodo(periodoDe("trimestre", "2027-07-01"))).toBe("trimestre-3");
+    expect(chavePeriodo(periodoDe("semestre", "2027-06-30"))).toBe("semestre-1");
+    expect(mesesDo({ tipo: "trimestre", n: 4 })).toEqual([10, 11, 12]);
+  });
+});
+
+describe("hábitos por trimestre", () => {
+  it("soma o hábito novo aos antigos só quando o trimestre começa", () => {
+    const e = { ...base(), habitos: [habito("2027-01-01"), habito("2027-04-01"), null, null] };
+    expect(habitosDoDia(e, "2027-03-31")).toEqual([0]);
+    expect(habitosDoDia(e, "2027-04-01")).toEqual([0, 1]);
+  });
+  it("não cobra dias antes de a pessoa começar", () => {
+    expect(inicioSugerido(0, 2027, "2027-01-20")).toBe("2027-01-20");
+    expect(inicioSugerido(1, 2027, "2027-01-20")).toBe("2027-04-01");
+  });
+  it("não cobra dias fora do ano", () => {
+    expect(habitosDoDia(base(), "2028-01-01")).toEqual([]);
+  });
+});
+
+describe("corrente", () => {
+  it("o mínimo viável mantém a corrente", () => {
+    let e = marcarVarios(base(), ["2027-01-01", "2027-01-03"]);
+    e = marcar(e, "2027-01-02", 0, "minimo");
+    expect(corrente(e, 0, "2027-01-03")).toBe(3);
+  });
+  it("hoje em aberto não quebra; ontem vazio quebra", () => {
+    const e = marcarVarios(base(), ["2027-01-01", "2027-01-02"]);
+    expect(corrente(e, 0, "2027-01-03")).toBe(2);
+    expect(corrente(e, 0, "2027-01-04")).toBe(0);
+  });
+  it("dia de descanso não conta nem quebra", () => {
+    const e = marcarVarios({ ...base(), habitos: [habito("2027-01-01", [1, 3, 5]), null, null, null] }, [
+      "2027-01-01",
+      "2027-01-04",
+    ]);
+    expect(corrente(e, 0, "2027-01-05")).toBe(2);
+  });
+  it("marcar de novo desfaz e não deixa sobra", () => {
+    const e = marcar(marcar(base(), "2027-01-01", 0, "completo"), "2027-01-01", 0, "completo");
+    expect(e.marcas).toEqual({});
+  });
+  it("trocar de completo para mínimo substitui", () => {
+    const e = marcar(marcar(base(), "2027-01-01", 0, "completo"), "2027-01-01", 0, "minimo");
+    expect(e.marcas["2027-01-01"]).toEqual({ 0: "minimo" });
+  });
+});
+
+describe("resumo e situação do dia", () => {
+  it("separa completo, mínimo, parcial, vazio e livre", () => {
+    let e: Estado = { ...base(), habitos: [habito("2027-01-01"), habito("2027-01-02"), null, null] };
+    expect(situacaoDoDia(e, "2027-01-02")).toBe("vazio");
+    e = marcar(e, "2027-01-02", 0, "completo");
+    expect(situacaoDoDia(e, "2027-01-02")).toBe("parcial");
+    e = marcar(e, "2027-01-02", 1, "minimo");
+    expect(situacaoDoDia(e, "2027-01-02")).toBe("minimo");
+    e = marcar(e, "2027-01-02", 1, "completo");
+    expect(situacaoDoDia(e, "2027-01-02")).toBe("completo");
+    expect(situacaoDoDia({ ...e, habitos: [null, null, null, null] }, "2027-01-02")).toBe("livre");
+  });
+  it("calcula a constância só até hoje, sem punir o dia em aberto", () => {
+    let e = marcarVarios(base(), ["2027-01-01"]);
+    e = marcar(e, "2027-01-02", 0, "minimo");
+    const r = resumo(e, { tipo: "mes", n: 1 }, "2027-01-05");
+    expect(r).toMatchObject({ combinados: 4, completos: 1, minimos: 1, constancia: 50 });
+  });
+  it("não inventa porcentagem para período futuro", () => {
+    expect(resumo(base(), { tipo: "mes", n: 5 }, "2027-01-05").constancia).toBeNull();
+  });
+  it("soma o avanço do misogi no período certo e limita a fração a 1", () => {
+    const e = {
+      ...base(),
+      registros: [
+        { id: "a", dia: "2027-01-10", valor: 0.1 },
+        { id: "b", dia: "2027-01-20", valor: 0.2 },
+        { id: "c", dia: "2027-04-01", valor: 40 },
+      ],
+    };
+    expect(resumo(e, { tipo: "trimestre", n: 1 }, "2027-12-31").avanco).toBe(0.3);
+    expect(fracaoMisogi(e)).toBe(1);
+  });
+});
+
+describe("leitura dos dados", () => {
+  it("aceita o que o próprio app grava", () => {
+    const e = marcar(
+      { ...base(), aventuras: trocar(base().aventuras, 0, { titulo: "trilha", nota: "", feitaEm: null }) },
+      "2027-01-01",
+      0,
+      "minimo",
+    );
+    expect(lerCopia(JSON.stringify(e))).toEqual(e);
+  });
+  it("recusa dados quebrados", () => {
+    expect(lerCopia("oi")).toBeNull();
+    expect(lerEstado({ ...base(), versao: 2 })).toBeNull();
+    expect(lerEstado({ ...base(), habitos: [null] })).toBeNull();
+    expect(lerEstado({ ...base(), marcas: { "2027-02-30": { 0: "completo" } } })).toBeNull();
+    expect(lerEstado({ ...base(), misogi: { ...base().misogi, alvo: 0 } })).toBeNull();
+  });
+});
