@@ -39,17 +39,29 @@ export interface Aventura {
   nota: string;
   feitaEm: Dia | null;
 }
+/** O misogi é o centro. As outras áreas andam ao lado, com avanço próprio. */
+export const AREAS = ["misogi", "profissional", "pessoal", "saude", "financeiro"] as const;
+export type Area = (typeof AREAS)[number];
 export interface Meta {
   id: string;
+  /** `null` é uma meta ainda sem área. */
+  area: Area | null;
   periodo: string;
   texto: string;
+  /** Concluída de vez. Numa meta do mês, é também o check daquele mês. */
   feita: boolean;
+  /** Metas maiores que um mês: os meses em que houve avanço. */
+  meses: number[];
+  /** Mês em que foi escrita. Antes dele, nada é cobrado. */
+  desde: number;
 }
 export interface Estado {
   versao: 1;
   ano: number;
   misogi: Misogi;
   registros: Registro[];
+  /** Os dias em que a pessoa atuou no misogi. Não depende dos hábitos. */
+  diasMisogi: Dia[];
   /** Um por trimestre. */
   habitos: (Habito | null)[];
   /** dia → posição do hábito → marca */
@@ -119,6 +131,69 @@ export function limitesDo(p: Periodo, ano: number): [Dia, Dia] {
   const meses = mesesDo(p);
   return [inicioDoMes(ano, meses[0] as number), fimDoMes(ano, meses[meses.length - 1] as number)];
 }
+
+export function periodoDaChave(chave: string): Periodo | null {
+  const [tipo, n] = chave.split("-");
+  if (!tipo || !Object.hasOwn(MESES_POR, tipo)) return null;
+  const p = { tipo: tipo as TipoPeriodo, n: Number(n) };
+  return Number.isInteger(p.n) && p.n >= 1 && p.n <= quantosPeriodos(p.tipo) ? p : null;
+}
+
+// ---------- metas ----------
+
+const mesesDaMeta = (m: Meta): number[] => {
+  const p = periodoDaChave(m.periodo);
+  return p ? mesesDo(p) : [];
+};
+export const ehDoMes = (m: Meta): boolean => m.periodo.startsWith("mes-");
+
+/** O último mês que já começou no ano do desafio: 0 antes dele, 12 depois. */
+export const mesAtual = (e: Estado, hoje: Dia): number =>
+  anoDe(hoje) < e.ano ? 0 : anoDe(hoje) > e.ano ? 12 : mesDe(hoje);
+
+/** As metas que passam por algum mês do período, maiores ou menores que ele. */
+export const metasQuePassamPor = (e: Estado, p: Periodo): Meta[] =>
+  e.metas.filter((m) => mesesDaMeta(m).some((x) => mesesDo(p).includes(x)));
+
+export const checada = (m: Meta, mes: number): boolean => (ehDoMes(m) ? m.feita : m.meses.includes(mes));
+
+/** Dá o check do mês; repetir desfaz. */
+export const checarMeta = (e: Estado, id: string, mes: number): Estado => ({
+  ...e,
+  metas: e.metas.map((m) => {
+    if (m.id !== id) return m;
+    if (ehDoMes(m)) return { ...m, feita: !m.feita };
+    return {
+      ...m,
+      meses: checada(m, mes) ? m.meses.filter((x) => x !== mes) : [...m.meses, mes].sort((a, b) => a - b),
+    };
+  }),
+});
+
+/** As metas que pedem um check no mês. Uma meta maior deixa de pedir depois de concluída e não pede antes de existir. */
+export const metasDoMes = (e: Estado, mes: number): Meta[] =>
+  e.metas.filter(
+    (m) => mesesDaMeta(m).includes(mes) && (ehDoMes(m) || checada(m, mes) || (!m.feita && mes >= m.desde)),
+  );
+
+export function situacaoDaArea(e: Estado, area: Area | null, mes: number): SituacaoDia {
+  const metas = metasDoMes(e, mes).filter((m) => m.area === area);
+  const feitas = metas.filter((m) => checada(m, mes)).length;
+  if (metas.length === 0) return "livre";
+  if (feitas === 0) return "vazio";
+  return feitas < metas.length ? "parcial" : "completo";
+}
+
+export const mudarMeta = (e: Estado, id: string, mudanca: Partial<Omit<Meta, "id">>): Estado => ({
+  ...e,
+  metas: e.metas.map((m) => (m.id === id ? { ...m, ...mudanca } : m)),
+});
+
+/** Misogi primeiro, depois as outras áreas, e por fim o que ainda não tem área. */
+export const porArea = (metas: Meta[]): { area: Area | null; metas: Meta[] }[] =>
+  [...AREAS, null]
+    .map((area) => ({ area, metas: metas.filter((m) => m.area === area) }))
+    .filter((g) => g.metas.length > 0);
 
 // ---------- hábitos ----------
 
@@ -227,6 +302,22 @@ export const fracaoMisogi = (e: Estado): number => Math.min(1, totalMisogi(e) / 
 /** Onde o progresso estaria hoje num ritmo igual o ano inteiro. */
 export const fracaoDoAno = (e: Estado, hoje: Dia): number => diaDoAno(limitarAoAno(hoje, e.ano)) / diasNoAno(e.ano);
 
+export const fezMisogi = (e: Estado, d: Dia): boolean => e.diasMisogi.includes(d);
+
+/** Marca o dia do misogi; repetir desfaz. */
+export const marcarMisogi = (e: Estado, d: Dia): Estado => ({
+  ...e,
+  diasMisogi: fezMisogi(e, d) ? e.diasMisogi.filter((x) => x !== d) : [...e.diasMisogi, d].sort(),
+});
+
+/** Dias seguidos de misogi. Hoje ainda em aberto não quebra. */
+export function correnteMisogi(e: Estado, hoje: Dia): number {
+  const fim = limitarAoAno(hoje, e.ano);
+  let total = 0;
+  for (let d = fezMisogi(e, fim) ? fim : somarDias(fim, -1); fezMisogi(e, d); d = somarDias(d, -1)) total++;
+  return total;
+}
+
 // ---------- criação e leitura ----------
 
 export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Estado {
@@ -235,6 +326,7 @@ export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Es
     ano,
     misogi: { ...misogi, concluidoEm: null },
     registros: [],
+    diasMisogi: [],
     habitos: [null, null, null, null],
     marcas: {},
     aventuras: [null, null, null, null, null, null],
@@ -269,7 +361,17 @@ const ehHabito = (h: unknown) =>
   (h.agendas as Agenda[]).every((a, i, todas) => i === 0 || (todas[i - 1] as Agenda).desde < a.desde);
 const ehAventura = (a: unknown) => obj(a) && txt(a.titulo) && txt(a.nota) && diaOuNada(a.feitaEm);
 const ehRegistro = (r: unknown) => obj(r) && txt(r.id) && ehDia(r.dia) && positivo(r.valor);
-const ehMeta = (m: unknown) => obj(m) && txt(m.id) && txt(m.periodo) && txt(m.texto) && typeof m.feita === "boolean";
+const ehArea = (a: unknown) => a === undefined || a === null || AREAS.includes(a as Area);
+const ehMes = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 12;
+const ehMeta = (m: unknown) =>
+  obj(m) &&
+  txt(m.id) &&
+  txt(m.periodo) &&
+  txt(m.texto) &&
+  typeof m.feita === "boolean" &&
+  ehArea(m.area) &&
+  (m.meses === undefined || lista(m.meses, ehMes)) &&
+  (m.desde === undefined || ehMes(m.desde));
 const ehMarcas = (m: unknown) =>
   obj(m) &&
   Object.entries(m).every(
@@ -292,11 +394,19 @@ export function lerEstado(x: unknown): Estado | null {
     positivo(x.misogi.alvo) &&
     diaOuNada(x.misogi.concluidoEm) &&
     lista(x.registros, ehRegistro) &&
+    (x.diasMisogi === undefined || lista(x.diasMisogi, ehDia)) &&
     lista(x.habitos, (h) => h === null || ehHabito(h), 4) &&
     ehMarcas(x.marcas) &&
     lista(x.aventuras, (a) => a === null || ehAventura(a), 6) &&
     lista(x.metas, ehMeta);
-  return ok ? (x as unknown as Estado) : null;
+  if (!ok) return null;
+  // Dados gravados por versões anteriores não têm `diasMisogi` nem a área e os checks das metas.
+  const e = x as unknown as Estado;
+  return {
+    ...e,
+    diasMisogi: e.diasMisogi ?? [],
+    metas: e.metas.map((m) => ({ ...m, area: m.area ?? null, meses: m.meses ?? [], desde: m.desde ?? 1 })),
+  };
 }
 
 export function lerCopia(texto: string): Estado | null {

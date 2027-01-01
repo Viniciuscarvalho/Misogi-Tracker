@@ -1,22 +1,29 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Caminho, Pedra } from "../caminho";
 import {
+  AREAS,
+  type Area,
   chavePeriodo,
   type Dia,
   diaDaSemana,
   type Estado,
+  ehDoMes,
   fimDoMes,
   inicioDoMes,
   intervalo,
   limitarAoAno,
+  mesAtual,
+  metasDoMes,
+  metasQuePassamPor,
   type Periodo,
   periodoDe,
   quantosPeriodos,
   resumo,
   situacaoDoDia,
 } from "../dominio";
+import { AvancoPorArea, CheckDoMes, MetasEditaveis } from "../metas";
 import { Icone } from "../pecas";
-import { diaCurto, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
+import { diaCurto, fraseDoPeriodo, NOME_DA_AREA, nomeDoMes, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import type { TelaProps } from "./tipos";
 
 const SITUACAO = {
@@ -58,11 +65,95 @@ function Mes({ estado, mes, hoje }: { estado: Estado; mes: number; hoje: Dia }) 
   );
 }
 
+/**
+ * No iPhone, o OK do teclado só tira o foco, sem enviar o formulário. Por isso a meta é guardada
+ * sempre que a pessoa sai do campo: fechando o teclado, trocando de tela ou deixando o app.
+ */
+function NovaMeta({
+  area,
+  escolher,
+  guardar,
+}: {
+  area: Area | null;
+  escolher: (a: Area | null) => void;
+  guardar: (texto: string) => void;
+}) {
+  const [texto, setTexto] = useState("");
+  const escrito = useRef("");
+  const ultimoGuardar = useRef(guardar);
+  ultimoGuardar.current = guardar;
+  const escrever = (t: string) => {
+    escrito.current = t;
+    setTexto(t);
+  };
+  const concluir = () => {
+    const t = escrito.current.trim();
+    escrever("");
+    if (t) ultimoGuardar.current(t);
+  };
+  useEffect(() => {
+    const aoEsconder = () => document.visibilityState === "hidden" && concluir();
+    window.addEventListener("pagehide", concluir);
+    document.addEventListener("visibilitychange", aoEsconder);
+    return () => {
+      window.removeEventListener("pagehide", concluir);
+      document.removeEventListener("visibilitychange", aoEsconder);
+      concluir();
+    };
+  }, []);
+  return (
+    <form
+      class="nova-meta"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        concluir();
+      }}
+      onFocusOut={(ev) => {
+        // Ir do texto para a área ainda é escrever a mesma meta.
+        if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) concluir();
+      }}
+    >
+      <div class="nova">
+        <input
+          type="text"
+          aria-label="Nova meta"
+          placeholder="Escrever uma meta"
+          maxLength={120}
+          enterkeyhint="done"
+          value={texto}
+          onInput={(ev) => escrever(ev.currentTarget.value)}
+        />
+        <button class="redondo" aria-label="Adicionar meta">
+          <Icone nome="mais" />
+        </button>
+      </div>
+      <div class="areas" role="group" aria-label="Área da nova meta">
+        {AREAS.map((a) => (
+          <button
+            type="button"
+            key={a}
+            aria-pressed={area === a}
+            // Mantém o teclado aberto: escolher a área não pode guardar a meta antes da hora.
+            onPointerDown={(ev) => ev.preventDefault()}
+            onMouseDown={(ev) => ev.preventDefault()}
+            onClick={() => escolher(area === a ? null : a)}
+          >
+            {NOME_DA_AREA[a]}
+          </button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
 export function Metas({ estado, mudar, hoje }: TelaProps) {
   const [p, setP] = useState<Periodo>(() => periodoDe("mes", limitarAoAno(hoje, estado.ano)));
-  const [texto, setTexto] = useState("");
+  const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(p);
   const metas = estado.metas.filter((m) => m.periodo === chave);
+  const passam = metasQuePassamPor(estado, p);
+  const maiores =
+    p.tipo === "mes" && p.n <= mesAtual(estado, hoje) ? metasDoMes(estado, p.n).filter((m) => !ehDoMes(m)) : [];
   const { tipo } = p;
   return (
     <main class="tela">
@@ -103,7 +194,62 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
           </div>
         )}
       </header>
-      <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
+      <section>
+        <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
+        <ul class="lista">
+          <MetasEditaveis estado={estado} metas={metas} mudar={mudar} hoje={hoje} />
+          <li>
+            <NovaMeta
+              key={chave}
+              area={area}
+              escolher={setArea}
+              guardar={(t) =>
+                mudar((e) => ({
+                  ...e,
+                  metas: [
+                    ...e.metas,
+                    {
+                      id: crypto.randomUUID(),
+                      periodo: chave,
+                      area,
+                      texto: t,
+                      feita: false,
+                      meses: [],
+                      desde: Math.max(1, mesAtual(e, hoje)),
+                    },
+                  ],
+                }))
+              }
+            />
+          </li>
+        </ul>
+        {tipo !== "mes" && metas.length > 0 && (
+          <p class="livre">O quadrado conclui a meta. Os círculos marcam os meses em que você avançou.</p>
+        )}
+        {metas.length === 0 && (
+          <p class="livre">Escolha a área e escreva. Nem toda meta precisa estar ligada ao misogi.</p>
+        )}
+      </section>
+
+      {maiores.length > 0 && (
+        <section>
+          <h2>Check de {nomeDoMes(p.n)}</h2>
+          <p class="livre antes">Você avançou nestas metas maiores este mês?</p>
+          <CheckDoMes metas={maiores} mes={p.n} mudar={mudar} />
+        </section>
+      )}
+
+      {(tipo === "mes" ? metas.length + maiores.length : passam.length) > 0 && (
+        <section>
+          <h2>{tipo === "mes" ? "Avanço por área" : "Áreas, mês a mês"}</h2>
+          <AvancoPorArea estado={estado} periodo={p} hoje={hoje} />
+        </section>
+      )}
+
+      <div>
+        <h2>Seus dias</h2>
+        <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
+      </div>
 
       {tipo === "mes" ? (
         <Mes estado={estado} mes={p.n} hoje={hoje} />
@@ -120,65 +266,6 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
           </li>
         ))}
       </ul>
-
-      <section>
-        <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
-        <ul class="lista">
-          {metas.map((m) => (
-            <li key={m.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={m.feita}
-                  onChange={() =>
-                    mudar((e) => ({
-                      ...e,
-                      metas: e.metas.map((x) => (x.id === m.id ? { ...x, feita: !x.feita } : x)),
-                    }))
-                  }
-                />
-                <span>{m.texto}</span>
-              </label>
-              <button
-                type="button"
-                class="apagar"
-                aria-label={`Apagar a meta ${m.texto}`}
-                onClick={() => mudar((e) => ({ ...e, metas: e.metas.filter((x) => x.id !== m.id) }))}
-              >
-                <Icone nome="x" />
-              </button>
-            </li>
-          ))}
-          <li>
-            <form
-              class="nova"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                const t = texto.trim();
-                if (!t) return;
-                mudar((e) => ({
-                  ...e,
-                  metas: [...e.metas, { id: crypto.randomUUID(), periodo: chave, texto: t, feita: false }],
-                }));
-                setTexto("");
-              }}
-            >
-              <input
-                type="text"
-                aria-label="Nova meta"
-                placeholder="Escrever uma meta"
-                maxLength={120}
-                enterkeyhint="done"
-                value={texto}
-                onInput={(ev) => setTexto(ev.currentTarget.value)}
-              />
-              <button class="redondo" aria-label="Adicionar meta">
-                <Icone nome="mais" />
-              </button>
-            </form>
-          </li>
-        </ul>
-      </section>
     </main>
   );
 }

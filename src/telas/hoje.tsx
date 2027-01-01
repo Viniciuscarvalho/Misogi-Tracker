@@ -11,13 +11,17 @@ import {
   habitosDoDia,
   marcaDe,
   marcar,
+  mesDe,
+  metasDoMes,
   seteDias,
   situacaoDoDia,
+  totalMisogi,
   trimestreDe,
 } from "../dominio";
+import { CheckDoMes } from "../metas";
 import { Desenho, Personagem, Turma } from "../personagens";
-import { bimestre, contar, diaCurto, diaLongo, SEMANA } from "../textos";
-import { Avanco } from "./misogi";
+import { bimestre, contar, diaCurto, diaLongo, nomeDoMes, numero, SEMANA } from "../textos";
+import { CheckMisogi } from "./misogi";
 import type { TelaProps } from "./tipos";
 
 export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
@@ -35,6 +39,7 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
   const bi = bimestreDe(hoje) - 1;
   const aventura = estado.aventuras[bi];
   const faltaHabito = !estado.habitos[tri] && anoDe(hoje) === estado.ano;
+  const doMes = anoDe(hoje) === estado.ano ? metasDoMes(estado, mesDe(hoje)) : [];
   const numeroDoDia = String(diaDoAno(dia));
   return (
     <main class="tela tela-hoje">
@@ -78,6 +83,14 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
           );
         })}
       </nav>
+
+      <section class="faixa-verde">
+        <h2>{estado.misogi.titulo}</h2>
+        {anoDe(dia) === estado.ano && <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />}
+        <button type="button" class="texto" onClick={() => abrir({ tipo: "registro" })}>
+          Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
+        </button>
+      </section>
 
       <section aria-label="Hábitos do dia" class="habitos">
         {habitos.map((i) => {
@@ -134,13 +147,12 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         )}
       </section>
 
-      <section class="faixa-verde">
-        <h2>{estado.misogi.titulo}</h2>
-        <Avanco estado={estado} hoje={hoje} />
-        <button type="button" class="principal" onClick={() => abrir({ tipo: "registro" })}>
-          Registrar avanço
-        </button>
-      </section>
+      {doMes.length > 0 && (
+        <section class="metas-do-mes">
+          <h2>Check de {nomeDoMes(mesDe(hoje))}</h2>
+          <CheckDoMes metas={doMes} mes={mesDe(hoje)} mudar={mudar} />
+        </section>
+      )}
 
       <button type="button" class="aventura-do-dia" onClick={() => abrir({ tipo: "aventura", i: bi })}>
         <Desenho n={bi} />

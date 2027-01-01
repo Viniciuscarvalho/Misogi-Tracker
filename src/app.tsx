@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Armazem, DadosIlegiveis, fila } from "./armazem";
 import { type Dia, diaLocal, type Estado } from "./dominio";
 import { Folhas, Restaurar } from "./folhas";
@@ -52,11 +52,15 @@ export function App({ armazem }: { armazem: Armazem }) {
     );
   }, [armazem]);
 
+  // Duas mudanças podem chegar antes da tela se redesenhar. Cada uma parte da mais nova, sem apagar a outra.
+  const atual = useRef(estado);
+  atual.current = estado;
   const aplicar = (e: Estado) => {
+    atual.current = e;
     setEstado(e);
     gravador.gravar(e);
   };
-  const mudar = (f: (e: Estado) => Estado) => estado && aplicar(f(estado));
+  const mudar = (f: (e: Estado) => Estado) => atual.current && aplicar(f(atual.current));
 
   const virarAno = () => {
     setFolha(null);

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   chavePeriodo,
+  checarMeta,
   corrente,
+  correnteMisogi,
   diaDoAno,
   diasNoAno,
   type Estado,
@@ -14,13 +16,18 @@ import {
   lerEstado,
   limitesDo,
   marcar,
+  marcarMisogi,
   mesesDo,
+  metasDoMes,
+  metasQuePassamPor,
   mudarAgenda,
   novoEstado,
   periodoDe,
+  porArea,
   quantosPeriodos,
   resumo,
   seteDias,
+  situacaoDaArea,
   situacaoDoDia,
   trocar,
 } from "../src/dominio";
@@ -201,5 +208,82 @@ describe("leitura dos dados", () => {
     expect(lerEstado({ ...base(), habitos: [null] })).toBeNull();
     expect(lerEstado({ ...base(), marcas: { "2027-02-30": { 0: "completo" } } })).toBeNull();
     expect(lerEstado({ ...base(), misogi: { ...base().misogi, alvo: 0 } })).toBeNull();
+  });
+});
+
+describe("check diário do misogi", () => {
+  const marcarDias = (...dias: string[]) => dias.reduce(marcarMisogi, base());
+  it("marca, desfaz e não mexe nos hábitos", () => {
+    const e = marcarDias("2027-01-02", "2027-01-01");
+    expect(e.diasMisogi).toEqual(["2027-01-01", "2027-01-02"]);
+    expect(e.marcas).toEqual({});
+    expect(marcarMisogi(e, "2027-01-01").diasMisogi).toEqual(["2027-01-02"]);
+  });
+  it("conta dias seguidos, e hoje em aberto não quebra", () => {
+    const e = marcarDias("2027-01-01", "2027-01-03", "2027-01-04");
+    expect(correnteMisogi(e, "2027-01-04")).toBe(2);
+    expect(correnteMisogi(e, "2027-01-05")).toBe(2);
+    expect(correnteMisogi(e, "2027-01-06")).toBe(0);
+  });
+  it("abre os dados gravados antes do check, sem perder nada", () => {
+    const { diasMisogi: _, ...antigo } = marcar(base(), "2027-01-01", 0, "completo");
+    expect(lerEstado(JSON.parse(JSON.stringify(antigo)))).toEqual({ ...antigo, diasMisogi: [] });
+  });
+  it("recusa um dia que não existe", () => {
+    expect(lerEstado({ ...base(), diasMisogi: ["2027-02-30"] })).toBeNull();
+  });
+});
+
+describe("metas por área", () => {
+  const meta = (id: string, periodo: string, area: "misogi" | "saude" | null = null) => ({
+    id,
+    periodo,
+    area,
+    texto: id,
+    feita: false,
+    meses: [],
+    desde: 1,
+  });
+  const e = {
+    ...base(),
+    metas: [meta("a", "mes-4", "saude"), meta("b", "trimestre-2", "misogi"), meta("c", "mes-1"), meta("d", "ano-1")],
+  };
+  const ids = (tipo: "mes" | "trimestre" | "semestre" | "ano", n: number) =>
+    metasQuePassamPor(e, { tipo, n }).map((m) => m.id);
+  it("mostra as metas que passam pelo período, maiores ou menores", () => {
+    expect(ids("mes", 4)).toEqual(["a", "b", "d"]);
+    expect(ids("trimestre", 1)).toEqual(["c", "d"]);
+    expect(ids("semestre", 2)).toEqual(["d"]);
+    expect(ids("ano", 1)).toEqual(["a", "b", "c", "d"]);
+  });
+  it("dá um check por mês à meta maior, sem concluir a meta, e repetir desfaz", () => {
+    const d = (x: Estado) => x.metas.find((m) => m.id === "d");
+    const duas = checarMeta(checarMeta(e, "d", 3), "d", 1);
+    expect(d(duas)).toMatchObject({ meses: [1, 3], feita: false });
+    expect(d(checarMeta(duas, "d", 3))?.meses).toEqual([1]);
+    expect(checarMeta(e, "a", 4).metas[0]).toMatchObject({ feita: true, meses: [] });
+  });
+  it("não cobra a meta maior antes de existir nem depois de concluída", () => {
+    const so = (m: object) => ({ ...base(), metas: [{ ...meta("d", "ano-1"), ...m }] });
+    expect(metasDoMes(so({ desde: 5 }), 4)).toHaveLength(0);
+    expect(metasDoMes(so({ desde: 5 }), 5)).toHaveLength(1);
+    expect(metasDoMes(so({ feita: true, meses: [2] }), 2)).toHaveLength(1);
+    expect(metasDoMes(so({ feita: true, meses: [2] }), 3)).toHaveLength(0);
+  });
+  it("resume o mês da área: livre, vazio, em parte e completo", () => {
+    const duas = { ...base(), metas: [meta("a", "mes-4", "saude"), meta("b", "ano-1", "saude")] };
+    expect(situacaoDaArea(duas, "misogi", 4)).toBe("livre");
+    expect(situacaoDaArea(duas, "saude", 4)).toBe("vazio");
+    const uma = checarMeta(duas, "b", 4);
+    expect(situacaoDaArea(uma, "saude", 4)).toBe("parcial");
+    expect(situacaoDaArea(checarMeta(uma, "a", 4), "saude", 4)).toBe("completo");
+  });
+  it("põe o misogi primeiro e o que não tem área por último", () => {
+    expect(porArea(e.metas).map((g) => g.area)).toEqual(["misogi", "saude", null]);
+  });
+  it("abre metas antigas sem área e recusa área desconhecida", () => {
+    const antiga = { id: "x", periodo: "mes-1", texto: "Minha meta", feita: true };
+    expect(lerEstado({ ...base(), metas: [antiga] })?.metas).toEqual([{ ...antiga, area: null, meses: [], desde: 1 }]);
+    expect(lerEstado({ ...base(), metas: [{ ...antiga, area: "outra" }] })).toBeNull();
   });
 });

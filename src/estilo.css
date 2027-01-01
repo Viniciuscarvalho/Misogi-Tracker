@@ -472,6 +472,72 @@ h2 {
   margin-top: 10px;
 }
 
+/* check diário do misogi */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  text-align: left;
+  font-weight: 900;
+}
+.caixa {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+.check[aria-pressed="true"] {
+  background: #fff;
+  color: var(--verde);
+}
+.check[aria-pressed="true"] .caixa {
+  background: var(--verde);
+  color: #fff;
+}
+.ano-riscos {
+  display: grid;
+  gap: 7px;
+  margin-top: 16px;
+}
+.ano-riscos div {
+  display: grid;
+  grid-template-columns: 34px repeat(31, 1fr);
+  align-items: center;
+  gap: 3px;
+}
+.ano-riscos span {
+  font-size: 14px;
+  line-height: 1;
+}
+.ano-riscos i {
+  height: 20px;
+  border-radius: 1px;
+  background: var(--verde-fundo);
+}
+.ano-riscos .feito {
+  background: #fff;
+}
+.ano-riscos .devido {
+  background: none;
+  box-shadow: inset 0 0 0 1px #97b5ab;
+}
+.ano-riscos .agora {
+  background: none;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.nota {
+  margin-top: 14px;
+}
+
 /* misogi */
 .campo-verde {
   background: var(--verde);
@@ -540,7 +606,7 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: -28px;
+  margin-bottom: -12px;
   min-height: 44px;
 }
 .periodo > div {
@@ -702,6 +768,147 @@ h2 {
 }
 .apagar .icone {
   width: 18px;
+}
+.livre {
+  padding-top: 12px;
+  color: var(--cinza);
+  text-wrap: pretty;
+}
+.meta {
+  flex: 1;
+  padding: 12px 0;
+}
+.lista .meta label {
+  padding: 0;
+}
+.meta select,
+.meta small {
+  display: block;
+  margin-left: 38px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--cinza);
+}
+.meta small:empty {
+  display: none;
+}
+.meta select {
+  min-height: 32px;
+  padding: 0 20px 0 0;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f5e58' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    right center / 15px no-repeat;
+}
+.campo-verde .meta small,
+.campo-verde .lista :checked + span {
+  color: #cfe0d8;
+}
+.campo-verde .lista :checked {
+  border-color: #fff;
+}
+.metas-do-mes {
+  padding-top: 24px;
+  border-top: 2px solid var(--tinta);
+}
+.nova-meta {
+  flex: 1;
+  padding-bottom: 16px;
+}
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.areas button {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+  font-size: 15px;
+  font-weight: 900;
+}
+.areas [aria-pressed="true"] {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+.por-area li {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.por-area.mes-a-mes li {
+  gap: 0;
+  min-height: 38px;
+}
+.mes-a-mes li:first-child {
+  min-height: 28px;
+  font-size: 14px;
+  text-align: center;
+}
+.mes-a-mes svg {
+  width: 100%;
+  max-width: 17px;
+  justify-self: center;
+}
+.meta + .apagar {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.checks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 4px -32px 0 32px;
+}
+.checks button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 50px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.checks svg {
+  width: 19px;
+}
+.campo-verde .checks {
+  margin-right: 0;
+}
+.campo-verde .checks .pedra {
+  fill: none;
+  stroke: #fff;
+}
+.campo-verde .checks .cheia {
+  fill: #fff;
+}
+.maior :checked + span {
+  color: inherit;
+  text-decoration: none;
+}
+.livre.antes {
+  padding: 8px 0 12px;
+}
+.tracos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tracos i {
+  width: 9px;
+  height: 24px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px var(--tinta);
+}
+.tracos .feito {
+  background: var(--verde);
+  box-shadow: none;
 }
 .nova {
   flex: 1;
