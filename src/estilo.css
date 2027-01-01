@@ -472,6 +472,42 @@ h2 {
   margin-top: 10px;
 }
 
+/* lembrete diário */
+.recado-do-dia {
+  margin-top: 10px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.convite {
+  padding: 24px 0;
+  border-bottom: 2px solid var(--tinta);
+}
+.convite p {
+  margin: 8px 0 14px;
+}
+.convite div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.convite .texto {
+  flex: none;
+}
+.previa {
+  padding: 14px 16px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+}
+.previa b,
+.previa span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.principal:disabled {
+  opacity: 0.55;
+}
+
 /* check diário do misogi */
 .check {
   display: flex;

@@ -1,8 +1,11 @@
 {
-  // Só entrega os arquivos do app: nenhum dado sai do aparelho.
+  // Entrega os arquivos do app e manda o lembrete diário a quem ligou.
+  // Os dados do app ficam no aparelho. Aqui só há o endereço de push, o horário, o fuso e o último dia marcado.
   "name": "misogi-tracker",
-  "main": "build/worker/index.js",
+  "main": "servidor/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "LEMBRETES", "class_name": "Lembretes" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lembretes"] }]
 }

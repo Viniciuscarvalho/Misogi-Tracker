@@ -197,6 +197,9 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
           </ul>
         </section>
       )}
+      <button type="button" class="texto" onClick={() => abrir({ tipo: "lembrete" })}>
+        Lembrete diário
+      </button>
       <button type="button" class="texto" onClick={() => abrir({ tipo: "dados" })}>
         Cópia de segurança dos dados
       </button>

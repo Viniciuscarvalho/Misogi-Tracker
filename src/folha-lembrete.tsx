@@ -1,0 +1,116 @@
+import { useEffect, useState } from "preact/hooks";
+import { type Dia, type Estado, fezMisogi, somarDias } from "./dominio";
+import { recadoDoDia } from "./encorajar";
+import { Erro } from "./formularios";
+import {
+  atualizar,
+  buscarChave,
+  desligar,
+  HORA_PADRAO,
+  lerLembrete,
+  ligar,
+  podeLembrar,
+  SemPermissao,
+  testar,
+} from "./lembrete";
+import { Campo, Folha } from "./pecas";
+
+export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: Dia; fechar: () => void }) {
+  const [lembrete, setLembrete] = useState(lerLembrete);
+  const [hora, setHora] = useState(lembrete?.hora ?? HORA_PADRAO);
+  const [chave, setChave] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const ligado = lembrete?.situacao === "ligado";
+  // Com o dia já marcado, o próximo lembrete é o de amanhã.
+  const recado = recadoDoDia(estado, fezMisogi(estado, hoje) ? somarDias(hoje, 1) : hoje);
+
+  // A chave chega antes do toque, para o pedido de permissão sair direto dele.
+  useEffect(() => {
+    if (podeLembrar())
+      buscarChave().then(setChave, () => setErro("Sem internet agora. Abra de novo quando a conexão voltar."));
+  }, []);
+
+  const fazer = (acao: () => Promise<string>) => {
+    setErro("");
+    setAviso("");
+    setOcupado(true);
+    acao()
+      .then(setAviso, (e) =>
+        setErro(
+          e instanceof SemPermissao
+            ? "As notificações estão bloqueadas. Libere em Ajustes, Notificações, Misogi."
+            : "Não consegui falar com o servidor. Tente de novo em instantes.",
+        ),
+      )
+      .finally(() => setOcupado(false));
+  };
+
+  return (
+    <Folha titulo="Lembrete diário" fechar={fechar}>
+      <p>Um toque por dia, só se você ainda não tiver marcado o misogi. Marcou antes? O dia fica em silêncio.</p>
+      <div class="previa">
+        <b>{recado.titulo}</b>
+        <span>{recado.corpo}</span>
+      </div>
+      {podeLembrar() ? (
+        <>
+          <Campo rotulo="Horário" type="time" valor={hora} mudar={setHora} />
+          <button
+            type="button"
+            class="principal"
+            disabled={!chave || !hora || ocupado || (ligado && hora === lembrete?.hora)}
+            onClick={() =>
+              fazer(async () => {
+                setLembrete(await ligar(hora, chave as string));
+                await atualizar(estado, hoje).catch(() => {});
+                return `Combinado. Todo dia às ${hora}.`;
+              })
+            }
+          >
+            {ligado ? (hora === lembrete?.hora ? `Ligado, às ${hora}` : "Mudar o horário") : "Ligar o lembrete"}
+          </button>
+          {ligado && (
+            <div class="acoes">
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() =>
+                  fazer(async () => {
+                    if (!(await testar(lembrete))) throw new Error("recusado");
+                    return "Enviado. Ele chega em alguns segundos.";
+                  })
+                }
+              >
+                Enviar um teste
+              </button>
+              <button
+                type="button"
+                disabled={ocupado}
+                onClick={() =>
+                  fazer(async () => {
+                    setLembrete(await desligar(lembrete));
+                    return "Lembrete desligado.";
+                  })
+                }
+              >
+                Desligar
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <p>
+          <b>Abra o app pelo ícone da Tela de Início para ligar.</b> O iPhone só permite notificações no app instalado,
+          a partir do iOS 16.4.
+        </p>
+      )}
+      <Erro texto={erro} />
+      <p class="dica" aria-live="polite">
+        {aviso ||
+          "O servidor guarda só o endereço de notificação deste aparelho, o horário, o fuso e o último dia marcado. Suas metas e textos não saem daqui."}
+      </p>
+    </Folha>
+  );
+}

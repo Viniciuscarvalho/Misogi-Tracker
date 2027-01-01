@@ -45,7 +45,7 @@ interface CampoProps {
   linhas?: number;
   placeholder?: string;
   inputMode?: "decimal";
-  type?: "date";
+  type?: "date" | "time";
   min?: string;
   max?: string;
   maxLength?: number;

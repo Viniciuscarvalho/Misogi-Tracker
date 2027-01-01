@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { type Dia, type Estado, inicioDoMes, lerCopia, limitarAoAno, trocar } from "./dominio";
+import { FolhaLembrete } from "./folha-lembrete";
 import { Erro, FormHabito, FormMisogi } from "./formularios";
 import { Campo, Folha } from "./pecas";
 import type { FolhaAberta } from "./telas/tipos";
@@ -49,6 +50,8 @@ export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
       return <FolhaRegistro {...p} />;
     case "aventura":
       return <FolhaAventura {...p} i={aberta.i} />;
+    case "lembrete":
+      return <FolhaLembrete estado={estado} hoje={hoje} fechar={fechar} />;
     case "dados":
       return <FolhaDados {...p} />;
     case "novoAno":

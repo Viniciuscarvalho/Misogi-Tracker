@@ -8,16 +8,21 @@ import {
   diaDaSemana,
   diaDoAno,
   diasNoAno,
+  fezMisogi,
   habitosDoDia,
   marcaDe,
   marcar,
+  marcarMisogi,
   mesDe,
   metasDoMes,
   seteDias,
   situacaoDoDia,
+  somarDias,
   totalMisogi,
   trimestreDe,
 } from "../dominio";
+import { recadoDoDia } from "../encorajar";
+import { guardarLembrete, HORA_PADRAO, lerLembrete, podeLembrar } from "../lembrete";
 import { CheckDoMes } from "../metas";
 import { Desenho, Personagem, Turma } from "../personagens";
 import { bimestre, contar, diaCurto, diaLongo, nomeDoMes, numero, SEMANA } from "../textos";
@@ -40,6 +45,9 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
   const aventura = estado.aventuras[bi];
   const faltaHabito = !estado.habitos[tri] && anoDe(hoje) === estado.ano;
   const doMes = anoDe(hoje) === estado.ano ? metasDoMes(estado, mesDe(hoje)) : [];
+  const ontem = somarDias(hoje, -1);
+  const [dispensou, setDispensou] = useState(false);
+  const convidar = !dispensou && anoDe(hoje) === estado.ano && podeLembrar() && !lerLembrete();
   const numeroDoDia = String(diaDoAno(dia));
   return (
     <main class="tela tela-hoje">
@@ -86,11 +94,43 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
 
       <section class="faixa-verde">
         <h2>{estado.misogi.titulo}</h2>
-        {anoDe(dia) === estado.ano && <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />}
+        {anoDe(dia) === estado.ano && (
+          <>
+            <p class="recado-do-dia">{recadoDoDia(estado, dia).corpo}</p>
+            <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
+          </>
+        )}
+        {dia === hoje && anoDe(ontem) === estado.ano && !fezMisogi(estado, ontem) && (
+          <button type="button" class="texto" onClick={() => mudar((e) => marcarMisogi(e, ontem))}>
+            Fez ontem também? Marcar ontem
+          </button>
+        )}
         <button type="button" class="texto" onClick={() => abrir({ tipo: "registro" })}>
           Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
         </button>
       </section>
+
+      {convidar && (
+        <section class="convite">
+          <h2>Quer um toque por dia?</h2>
+          <p>Às {HORA_PADRAO}, ou na hora que você escolher. Só nos dias em que o misogi ainda não estiver marcado.</p>
+          <div>
+            <button type="button" class="principal" onClick={() => abrir({ tipo: "lembrete" })}>
+              Ver o lembrete
+            </button>
+            <button
+              type="button"
+              class="texto"
+              onClick={() => {
+                guardarLembrete({ id: crypto.randomUUID(), hora: HORA_PADRAO, situacao: "dispensado" });
+                setDispensou(true);
+              }}
+            >
+              Agora não
+            </button>
+          </div>
+        </section>
+      )}
 
       <section aria-label="Hábitos do dia" class="habitos">
         {habitos.map((i) => {

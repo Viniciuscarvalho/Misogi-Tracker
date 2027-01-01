@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Armazem, DadosIlegiveis, fila } from "./armazem";
 import { type Dia, diaLocal, type Estado } from "./dominio";
 import { Folhas, Restaurar } from "./folhas";
+import { atualizar, reafirmar } from "./lembrete";
 import { Folha, Icone } from "./pecas";
 import { Aventuras } from "./telas/aventuras";
 import { Hoje } from "./telas/hoje";
@@ -51,6 +52,14 @@ export function App({ armazem }: { armazem: Armazem }) {
       (erro: Error) => setCarga(erro),
     );
   }, [armazem]);
+
+  useEffect(() => {
+    reafirmar().catch(() => {});
+  }, []);
+  // Sem internet, o recado do dia fica desatualizado até a próxima abertura, e isso basta.
+  useEffect(() => {
+    if (estado) atualizar(estado, hoje).catch(() => {});
+  }, [estado?.diasMisogi, estado?.misogi, hoje]);
 
   // Duas mudanças podem chegar antes da tela se redesenhar. Cada uma parte da mais nova, sem apagar a outra.
   const atual = useRef(estado);

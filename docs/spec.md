@@ -8,6 +8,8 @@
 4. **Seis mini-aventuras:** uma por bimestre.
 5. **Metas** por mês, trimestre, semestre e ano, com o mapa de dias do período. São livres, sem precisar de ligação com o misogi, e ficam guardadas ao sair do campo. Cada uma pode ter uma área: misogi, profissional, pessoal, saúde ou financeiro. Metas de trimestre, semestre e ano recebem um check por mês, e cada área mostra os meses lado a lado. Uma meta não é cobrada antes de ser escrita nem depois de concluída.
 
+6. **Lembrete diário:** opcional, no horário escolhido, só se o misogi do dia não estiver marcado, no máximo um por dia. Os textos encorajam, mudam a cada dia e nunca cobram.
+
 ## Critérios de sucesso
 
 Provados por `npm test`:
@@ -28,4 +30,4 @@ Provados no navegador, em tamanho de iPhone:
 
 ## Fora desta versão
 
-Lembretes, widgets e sincronização entre aparelhos.
+Widgets e sincronização entre aparelhos.
