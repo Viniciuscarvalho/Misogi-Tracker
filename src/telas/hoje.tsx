@@ -13,11 +13,12 @@ import {
   marcar,
   seteDias,
   situacaoDoDia,
+  totalMisogi,
   trimestreDe,
 } from "../dominio";
 import { Desenho, Personagem, Turma } from "../personagens";
-import { bimestre, contar, diaCurto, diaLongo, SEMANA } from "../textos";
-import { Avanco } from "./misogi";
+import { bimestre, contar, diaCurto, diaLongo, numero, SEMANA } from "../textos";
+import { CheckMisogi } from "./misogi";
 import type { TelaProps } from "./tipos";
 
 export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
@@ -79,6 +80,14 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         })}
       </nav>
 
+      <section class="faixa-verde">
+        <h2>{estado.misogi.titulo}</h2>
+        {anoDe(dia) === estado.ano && <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />}
+        <button type="button" class="texto" onClick={() => abrir({ tipo: "registro" })}>
+          Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
+        </button>
+      </section>
+
       <section aria-label="Hábitos do dia" class="habitos">
         {habitos.map((i) => {
           const h = estado.habitos[i];
@@ -132,14 +141,6 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         {habitos.length === 0 && estado.habitos[tri] && anoDe(hoje) === estado.ano && (
           <p class="recado">Nada combinado para este dia. Descansar também conta.</p>
         )}
-      </section>
-
-      <section class="faixa-verde">
-        <h2>{estado.misogi.titulo}</h2>
-        <Avanco estado={estado} hoje={hoje} />
-        <button type="button" class="principal" onClick={() => abrir({ tipo: "registro" })}>
-          Registrar avanço
-        </button>
       </section>
 
       <button type="button" class="aventura-do-dia" onClick={() => abrir({ tipo: "aventura", i: bi })}>

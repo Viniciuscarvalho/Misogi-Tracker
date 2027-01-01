@@ -472,6 +472,72 @@ h2 {
   margin-top: 10px;
 }
 
+/* check diário do misogi */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  text-align: left;
+  font-weight: 900;
+}
+.caixa {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+.check[aria-pressed="true"] {
+  background: #fff;
+  color: var(--verde);
+}
+.check[aria-pressed="true"] .caixa {
+  background: var(--verde);
+  color: #fff;
+}
+.ano-riscos {
+  display: grid;
+  gap: 7px;
+  margin-top: 16px;
+}
+.ano-riscos div {
+  display: grid;
+  grid-template-columns: 34px repeat(31, 1fr);
+  align-items: center;
+  gap: 3px;
+}
+.ano-riscos span {
+  font-size: 14px;
+  line-height: 1;
+}
+.ano-riscos i {
+  height: 20px;
+  border-radius: 1px;
+  background: var(--verde-fundo);
+}
+.ano-riscos .feito {
+  background: #fff;
+}
+.ano-riscos .devido {
+  background: none;
+  box-shadow: inset 0 0 0 1px #97b5ab;
+}
+.ano-riscos .agora {
+  background: none;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.nota {
+  margin-top: 14px;
+}
+
 /* misogi */
 .campo-verde {
   background: var(--verde);
@@ -703,7 +769,7 @@ h2 {
 .apagar .icone {
   width: 18px;
 }
-.dica {
+.livre {
   padding-top: 12px;
   color: var(--cinza);
   text-wrap: pretty;

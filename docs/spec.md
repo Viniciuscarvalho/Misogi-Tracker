@@ -2,7 +2,7 @@
 
 ## O que o app faz
 
-1. **Misogi:** um desafio por ano, com total e unidade (30 livros, 800 km, 10 etapas). Avanços são somados e comparados com o ritmo do ano.
+1. **Misogi:** um desafio por ano, com total e unidade (30 livros, 800 km, 10 etapas). Avanços são somados e comparados com o ritmo do ano. Além disso, um check por dia, separado dos hábitos, com o ano inteiro em 365 riscos.
 2. **Quatro hábitos:** um por trimestre. O hábito novo se soma aos anteriores. Cada um tem meta do dia, mínimo viável, dias da semana e data de início.
 3. **Mínimo viável:** mantém a corrente e aparece separado do completo em todas as visões.
 4. **Seis mini-aventuras:** uma por bimestre.
@@ -16,6 +16,7 @@ Provados por `npm test`:
 - dia de descanso não conta nem quebra; hoje em aberto não quebra nem reduz a constância;
 - nenhum dia é cobrado antes do início do hábito nem fora do ano;
 - mês, trimestre, semestre e ano cobrem os 365 dias sem sobra nem falta;
+- o check do misogi não mexe nos hábitos, e dados gravados antes dele abrem sem perda;
 - dados ilegíveis geram erro, nunca um ano em branco;
 - a gravação termina sempre no estado mais novo.
 

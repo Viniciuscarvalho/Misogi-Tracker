@@ -195,7 +195,7 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
             />
           </li>
         </ul>
-        {metas.length === 0 && <p class="dica">Pode ser qualquer coisa, mesmo sem ligação com o seu misogi.</p>}
+        {metas.length === 0 && <p class="livre">Pode ser qualquer coisa, mesmo sem ligação com o seu misogi.</p>}
       </section>
 
       <div>

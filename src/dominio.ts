@@ -50,6 +50,8 @@ export interface Estado {
   ano: number;
   misogi: Misogi;
   registros: Registro[];
+  /** Os dias em que a pessoa atuou no misogi. Não depende dos hábitos. */
+  diasMisogi: Dia[];
   /** Um por trimestre. */
   habitos: (Habito | null)[];
   /** dia → posição do hábito → marca */
@@ -227,6 +229,22 @@ export const fracaoMisogi = (e: Estado): number => Math.min(1, totalMisogi(e) / 
 /** Onde o progresso estaria hoje num ritmo igual o ano inteiro. */
 export const fracaoDoAno = (e: Estado, hoje: Dia): number => diaDoAno(limitarAoAno(hoje, e.ano)) / diasNoAno(e.ano);
 
+export const fezMisogi = (e: Estado, d: Dia): boolean => e.diasMisogi.includes(d);
+
+/** Marca o dia do misogi; repetir desfaz. */
+export const marcarMisogi = (e: Estado, d: Dia): Estado => ({
+  ...e,
+  diasMisogi: fezMisogi(e, d) ? e.diasMisogi.filter((x) => x !== d) : [...e.diasMisogi, d].sort(),
+});
+
+/** Dias seguidos de misogi. Hoje ainda em aberto não quebra. */
+export function correnteMisogi(e: Estado, hoje: Dia): number {
+  const fim = limitarAoAno(hoje, e.ano);
+  let total = 0;
+  for (let d = fezMisogi(e, fim) ? fim : somarDias(fim, -1); fezMisogi(e, d); d = somarDias(d, -1)) total++;
+  return total;
+}
+
 // ---------- criação e leitura ----------
 
 export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Estado {
@@ -235,6 +253,7 @@ export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Es
     ano,
     misogi: { ...misogi, concluidoEm: null },
     registros: [],
+    diasMisogi: [],
     habitos: [null, null, null, null],
     marcas: {},
     aventuras: [null, null, null, null, null, null],
@@ -292,11 +311,13 @@ export function lerEstado(x: unknown): Estado | null {
     positivo(x.misogi.alvo) &&
     diaOuNada(x.misogi.concluidoEm) &&
     lista(x.registros, ehRegistro) &&
+    (x.diasMisogi === undefined || lista(x.diasMisogi, ehDia)) &&
     lista(x.habitos, (h) => h === null || ehHabito(h), 4) &&
     ehMarcas(x.marcas) &&
     lista(x.aventuras, (a) => a === null || ehAventura(a), 6) &&
     lista(x.metas, ehMeta);
-  return ok ? (x as unknown as Estado) : null;
+  // Dados gravados antes do check diário não têm `diasMisogi`.
+  return ok ? ({ diasMisogi: [], ...x } as unknown as Estado) : null;
 }
 
 export function lerCopia(texto: string): Estado | null {

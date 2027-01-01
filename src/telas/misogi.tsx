@@ -1,7 +1,24 @@
-import { type Dia, type Estado, fracaoDoAno, fracaoMisogi, inicioDo, totalMisogi, trimestreDe } from "../dominio";
+import {
+  anoDe,
+  correnteMisogi,
+  type Dia,
+  diaDaSemana,
+  diasNoAno,
+  type Estado,
+  fezMisogi,
+  fimDoMes,
+  fracaoDoAno,
+  fracaoMisogi,
+  inicioDo,
+  inicioDoMes,
+  intervalo,
+  marcarMisogi,
+  totalMisogi,
+  trimestreDe,
+} from "../dominio";
 import { Icone } from "../pecas";
 import { Personagem } from "../personagens";
-import { diaCurto, mesCurto, numero } from "../textos";
+import { contar, diaCurto, mesCurto, numero, SEMANA } from "../textos";
 import type { TelaProps } from "./tipos";
 
 /** Até 60 unidades, cada uma vira um risco para contar com os olhos. Acima disso, uma barra. */
@@ -48,6 +65,48 @@ export function Avanco({ estado, hoje }: { estado: Estado; hoje: Dia }) {
   );
 }
 
+/** O check do dia: uma pergunta só, sem quantidade. Serve para hoje e para corrigir um dia recente. */
+export function CheckMisogi({ estado, dia, hoje, mudar }: Pick<TelaProps, "estado" | "hoje" | "mudar"> & { dia: Dia }) {
+  const feito = fezMisogi(estado, dia);
+  const seguidos = correnteMisogi(estado, hoje);
+  const quando = dia === hoje ? "hoje" : `${SEMANA[diaDaSemana(dia)]}, ${diaCurto(dia)}`;
+  return (
+    <>
+      <button type="button" class="check" aria-pressed={feito} onClick={() => mudar((e) => marcarMisogi(e, dia))}>
+        <span class="caixa">{feito && <Icone nome="hoje" />}</span>
+        {feito ? `Feito ${quando}` : `Atuei no misogi ${quando}`}
+      </button>
+      <p class="placar">
+        <b>
+          {estado.diasMisogi.length} de {diasNoAno(estado.ano)} dias
+        </b>
+        <span>{seguidos > 0 ? contar(seguidos, "dia seguido", "dias seguidos") : "comece a corrente"}</span>
+      </p>
+    </>
+  );
+}
+
+/** O ano em riscos, um por dia e uma linha por mês, como quem conta os dias na parede. */
+function AnoEmRiscos({ estado, hoje }: { estado: Estado; hoje: Dia }) {
+  const feitos = new Set(estado.diasMisogi);
+  return (
+    <div
+      class="ano-riscos"
+      role="img"
+      aria-label={`${contar(feitos.size, "dia feito", "dias feitos")} de ${diasNoAno(estado.ano)}`}
+    >
+      {Array.from({ length: 12 }, (_, m) => (
+        <div key={m}>
+          <span>{mesCurto(m + 1)}</span>
+          {intervalo(inicioDoMes(estado.ano, m + 1), fimDoMes(estado.ano, m + 1)).map((d) => (
+            <i key={d} class={feitos.has(d) ? "feito" : d === hoje ? "agora" : d < hoje ? "devido" : ""} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
   const { misogi } = estado;
   const atual = trimestreDe(hoje) - 1;
@@ -58,7 +117,18 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
         <h1 class="desafio">{misogi.titulo}</h1>
         {misogi.motivo && <p class="motivo">{misogi.motivo}</p>}
       </header>
+      {anoDe(hoje) === estado.ano && (
+        <section>
+          <CheckMisogi estado={estado} dia={hoje} hoje={hoje} mudar={mudar} />
+        </section>
+      )}
       <section>
+        <h2>Dia a dia</h2>
+        <AnoEmRiscos estado={estado} hoje={hoje} />
+        <p class="nota">Para corrigir um dia da última semana, toque nele em Hoje.</p>
+      </section>
+      <section>
+        <h2>Rumo ao total</h2>
         <Avanco estado={estado} hoje={hoje} />
         <button type="button" class="principal" onClick={() => abrir({ tipo: "registro" })}>
           Registrar avanço

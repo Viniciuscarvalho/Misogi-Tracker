@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chavePeriodo,
   corrente,
+  correnteMisogi,
   diaDoAno,
   diasNoAno,
   type Estado,
@@ -14,6 +15,7 @@ import {
   lerEstado,
   limitesDo,
   marcar,
+  marcarMisogi,
   mesesDo,
   mudarAgenda,
   novoEstado,
@@ -201,5 +203,28 @@ describe("leitura dos dados", () => {
     expect(lerEstado({ ...base(), habitos: [null] })).toBeNull();
     expect(lerEstado({ ...base(), marcas: { "2027-02-30": { 0: "completo" } } })).toBeNull();
     expect(lerEstado({ ...base(), misogi: { ...base().misogi, alvo: 0 } })).toBeNull();
+  });
+});
+
+describe("check diário do misogi", () => {
+  const marcarDias = (...dias: string[]) => dias.reduce(marcarMisogi, base());
+  it("marca, desfaz e não mexe nos hábitos", () => {
+    const e = marcarDias("2027-01-02", "2027-01-01");
+    expect(e.diasMisogi).toEqual(["2027-01-01", "2027-01-02"]);
+    expect(e.marcas).toEqual({});
+    expect(marcarMisogi(e, "2027-01-01").diasMisogi).toEqual(["2027-01-02"]);
+  });
+  it("conta dias seguidos, e hoje em aberto não quebra", () => {
+    const e = marcarDias("2027-01-01", "2027-01-03", "2027-01-04");
+    expect(correnteMisogi(e, "2027-01-04")).toBe(2);
+    expect(correnteMisogi(e, "2027-01-05")).toBe(2);
+    expect(correnteMisogi(e, "2027-01-06")).toBe(0);
+  });
+  it("abre os dados gravados antes do check, sem perder nada", () => {
+    const { diasMisogi: _, ...antigo } = marcar(base(), "2027-01-01", 0, "completo");
+    expect(lerEstado(JSON.parse(JSON.stringify(antigo)))).toEqual({ ...antigo, diasMisogi: [] });
+  });
+  it("recusa um dia que não existe", () => {
+    expect(lerEstado({ ...base(), diasMisogi: ["2027-02-30"] })).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ const estado: Estado = {
   ano: new Date().getFullYear(),
   misogi: { titulo: "Ler 30 livros", motivo: "", alvo: 30, unidade: "livros", concluidoEm: null },
   registros: [],
+  diasMisogi: [],
   habitos: [null, null, null, null],
   marcas: {},
   aventuras: [null, null, null, null, null, null],
