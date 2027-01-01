@@ -151,4 +151,6 @@ function Cartao({
 }
 
 const temMeta = (e: Estado, area: string) =>
-  e.metas.some((m) => m.area === area) || [...e.doDia, ...e.habitos].some((m) => m?.area === area);
+  e.metas.some((m) => m.area === area) ||
+  [...e.doDia, ...e.habitos].some((m) => m?.area === area) ||
+  e.plano?.area === area;

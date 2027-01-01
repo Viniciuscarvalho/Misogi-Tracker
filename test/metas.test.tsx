@@ -18,6 +18,7 @@ const estado: Estado = {
   aventuras: [null, null, null, null, null, null],
   metas: [],
   doDia: [],
+  plano: null,
 };
 
 let raiz: HTMLElement;

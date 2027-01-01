@@ -1,7 +1,8 @@
 import type { Dia, Estado, TipoPeriodo } from "../dominio";
 
 export type FolhaAberta =
-  { tipo: "habito" | "aventura"; i: number } | { tipo: "registro" | "misogi" | "dados" | "novoAno" | "lembrete" };
+  | { tipo: "habito" | "aventura"; i: number }
+  | { tipo: "registro" | "misogi" | "dados" | "novoAno" | "lembrete" | "plano" };
 
 /** As divisões da aba Metas. */
 export type Divisao = "dia" | TipoPeriodo;

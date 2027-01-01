@@ -9,7 +9,9 @@ import {
   type Dia,
   type Estado,
   ehDoMes,
+  fezDoPlano,
   type Meta,
+  marcarPlano,
   mesAtual,
   mesDe,
   mesesDo,
@@ -24,8 +26,9 @@ import {
   tirarDoDia,
 } from "./dominio";
 import { Icone } from "./pecas";
+import { ehDoPlano, idDaRotina, inicioDoPlano, type Plano, rotinaDe, semanaDe } from "./plano";
 import type { TelaProps } from "./telas/tipos";
-import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
+import { contar, diaCurto, diaLongo, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
 
 type Props = Pick<TelaProps, "estado" | "mudar" | "hoje"> & { metas: Meta[] };
 
@@ -54,6 +57,76 @@ function Linha({
   );
 }
 
+/** Uma linha do plano: um item da semana ou a rotina de um dia. */
+function LinhaDoPlano({
+  estado,
+  mudar,
+  id,
+  texto,
+  nota,
+  futuro = false,
+}: Pick<TelaProps, "estado" | "mudar"> & { id: string; texto: string; nota: string; futuro?: boolean }) {
+  return (
+    <li>
+      <div class="meta">
+        <label>
+          <input
+            type="checkbox"
+            checked={fezDoPlano(estado, id)}
+            disabled={futuro}
+            onChange={() => mudar((e) => marcarPlano(e, id))}
+          />
+          <span>{texto}</span>
+        </label>
+        <small>{nota}</small>
+      </div>
+    </li>
+  );
+}
+
+/** Uma semana do plano, com os itens dela. */
+function SemanaDoPlano({ estado, mudar, plano, i }: Pick<TelaProps, "estado" | "mudar"> & { plano: Plano; i: number }) {
+  const s = plano.semanas[i];
+  if (!s) return null;
+  return (
+    <div class="por-periodo">
+      <h3>
+        {`Semana ${i + 1} de ${plano.semanas.length}: ${diaCurto(s.inicio)} a ${diaCurto(s.fim)}`}
+        <span>
+          {s.itens.filter((x) => fezDoPlano(estado, x.id)).length} de {s.itens.length}
+        </span>
+      </h3>
+      <ul class="lista">
+        {s.itens.map((x) => (
+          <LinhaDoPlano
+            key={x.id}
+            estado={estado}
+            mudar={mudar}
+            id={x.id}
+            texto={x.texto}
+            nota={x.rotulo || NOME_DA_AREA[plano.area]}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Em Metas, no mês: as semanas do plano que passam por ele. */
+export function SemanasDoMes({ estado, mudar, mes }: Pick<TelaProps, "estado" | "mudar"> & { mes: number }) {
+  const { plano } = estado;
+  const semanas = plano?.semanas.flatMap((s, i) => (mesDe(s.inicio) === mes || mesDe(s.fim) === mes ? [i] : [])) ?? [];
+  if (!plano || semanas.length === 0) return null;
+  return (
+    <section>
+      <h2>{plano.titulo}</h2>
+      {semanas.map((i) => (
+        <SemanaDoPlano key={i} estado={estado} mudar={mudar} plano={plano} i={i} />
+      ))}
+    </section>
+  );
+}
+
 /** As metas de um dia, com o campo para escrever outra. Em Metas dá também para apagar. */
 export function MetasDoDia({
   estado,
@@ -65,8 +138,20 @@ export function MetasDoDia({
   const [area, setArea] = useState<Area | null>(null);
   const [repete, setRepete] = useState(false);
   const metas = metasDoDia(estado, dia);
+  const { plano } = estado;
+  const rotina = plano && rotinaDe(plano, dia);
   return (
     <ul class="lista">
+      {rotina && (
+        <LinhaDoPlano
+          estado={estado}
+          mudar={mudar}
+          id={idDaRotina(dia)}
+          texto={rotina}
+          nota={`${plano.titulo}${plano.minimo ? `, no mínimo ${plano.minimo}` : ""}`}
+          futuro={dia > hoje}
+        />
+      )}
       {porArea(metas).flatMap((g) =>
         g.metas.map((m) => (
           <li key={m.id}>
@@ -129,8 +214,16 @@ export function MetasPorPeriodo({
   verMetas,
 }: Pick<TelaProps, "estado" | "mudar" | "verMetas"> & { dia: Dia }) {
   const mes = mesDe(dia);
+  const { plano } = estado;
+  const semana = plano ? semanaDe(plano, dia) : -1;
   return (
     <>
+      {plano && semana >= 0 && <SemanaDoPlano estado={estado} mudar={mudar} plano={plano} i={semana} />}
+      {plano && dia < inicioDoPlano(plano) && (
+        <p class="livre">
+          {plano.titulo}: começa {diaLongo(inicioDoPlano(plano))}.
+        </p>
+      )}
       {PERIODOS.map(([tipo, nome]) => {
         const p = periodoDe(tipo, dia);
         const metas = metasDe(estado, p);
@@ -190,31 +283,37 @@ export function MetasEditaveis({ estado, metas, mudar, hoje }: Props) {
         g.metas.map((m) => (
           <li key={m.id}>
             <Linha meta={m} mudar={mudar}>
-              <select
-                aria-label={`Área da meta ${m.texto}`}
-                value={m.area ?? ""}
-                onChange={(ev) => {
-                  const area = (ev.currentTarget.value || null) as Area | null;
-                  mudar((e) => mudarMeta(e, m.id, { area }));
-                }}
-              >
-                <option value="">Escolher a área</option>
-                {AREAS.map((a) => (
-                  <option key={a} value={a}>
-                    {NOME_DA_AREA[a]}
-                  </option>
-                ))}
-              </select>
+              {ehDoPlano(m) ? (
+                <small>{m.area && NOME_DA_AREA[m.area]}, do plano</small>
+              ) : (
+                <select
+                  aria-label={`Área da meta ${m.texto}`}
+                  value={m.area ?? ""}
+                  onChange={(ev) => {
+                    const area = (ev.currentTarget.value || null) as Area | null;
+                    mudar((e) => mudarMeta(e, m.id, { area }));
+                  }}
+                >
+                  <option value="">Escolher a área</option>
+                  {AREAS.map((a) => (
+                    <option key={a} value={a}>
+                      {NOME_DA_AREA[a]}
+                    </option>
+                  ))}
+                </select>
+              )}
               {!ehDoMes(m) && <ChecksDaMeta meta={m} ate={mesAtual(estado, hoje)} mudar={mudar} />}
             </Linha>
-            <button
-              type="button"
-              class="apagar"
-              aria-label={`Apagar a meta ${m.texto}`}
-              onClick={() => mudar((e) => ({ ...e, metas: e.metas.filter((x) => x.id !== m.id) }))}
-            >
-              <Icone nome="x" />
-            </button>
+            {!ehDoPlano(m) && (
+              <button
+                type="button"
+                class="apagar"
+                aria-label={`Apagar a meta ${m.texto}`}
+                onClick={() => mudar((e) => ({ ...e, metas: e.metas.filter((x) => x.id !== m.id) }))}
+              >
+                <Icone nome="x" />
+              </button>
+            )}
           </li>
         )),
       )}

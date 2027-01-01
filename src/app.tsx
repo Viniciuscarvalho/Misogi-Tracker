@@ -4,6 +4,8 @@ import { type Dia, diaLocal, type Estado } from "./dominio";
 import { Folhas, Restaurar } from "./folhas";
 import { atualizar, reafirmar } from "./lembrete";
 import { Folha, Icone, Passagem } from "./pecas";
+import { feitosDoPlano } from "./plano";
+import { esquecerConexao, lerConexao, sincronizar } from "./sincronia";
 import { Aventuras } from "./telas/aventuras";
 import { Hoje } from "./telas/hoje";
 import { Inicio } from "./telas/inicio";
@@ -72,11 +74,32 @@ export function App({ armazem }: { armazem: Armazem }) {
   };
   const mudar = (f: (e: Estado) => Estado) => atual.current && aplicar(f(atual.current));
 
+  // O plano conversa com o servidor ao abrir, ao voltar para a frente e pouco depois de um check dele.
+  const pronto = estado !== null;
+  const checks = estado ? feitosDoPlano(estado).join() : "";
+  useEffect(() => {
+    if (!pronto || !lerConexao()) return;
+    const falar = () => void sincronizar(() => atual.current, mudar).catch(() => {});
+    const aoVoltar = () => document.visibilityState === "visible" && falar();
+    const t = setTimeout(falar, 1200);
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("online", falar);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("online", falar);
+    };
+  }, [pronto, checks, folha === null]);
+
   const virarAno = () => {
     setFolha(null);
     if (!estado) return;
     armazem.arquivar(estado).then(
-      () => setEstado(null),
+      () => {
+        // O plano é do ano que terminou: fica no arquivo, sem conversar com o ano novo.
+        esquecerConexao();
+        setEstado(null);
+      },
       () => setSemSalvar(true),
     );
   };
@@ -149,6 +172,7 @@ export function App({ armazem }: { armazem: Armazem }) {
           estado={estado}
           hoje={hoje}
           mudar={mudar}
+          ler={() => atual.current}
           fechar={() => setFolha(null)}
           virarAno={virarAno}
         />

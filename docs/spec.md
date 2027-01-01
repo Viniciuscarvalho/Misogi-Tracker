@@ -11,6 +11,7 @@
 6. **Lembrete diário:** opcional, no horário escolhido, só se algo do dia estiver em aberto (misogi, hábitos, metas do dia e, no último dia de um período, as metas dele), no máximo um por dia. O texto nomeia o que falta e é montado no aparelho. Os textos encorajam, mudam a cada dia e nunca cobram. A opção fica sempre à vista em Misogi e diz o que falta quando não pode ser ligada.
 7. **Banner das áreas:** em Hoje, uma área por minuto. Cada marca vale uma peça da obra daquela área (12 peças por obra), e o banner diz onde atuar em seguida.
 8. **Versão nova:** o app procura ao voltar para a frente e troca sozinho, sem interromper quem escreve.
+9. **Plano com o Claude:** opcional. Um plano com semanas, metas por período e rotina entra pelo endereço dele, sem digitar nada. A rotina aparece nas metas do dia, a semana ganha um bloco próprio em "Metas por período" e as metas ficam no seu mês. Os checks vão para o servidor e as mudanças do Claude vêm ao abrir o app. Repetir não duplica, as metas da pessoa nunca mudam e tirar o plano o apaga do app e do servidor.
 
 ## Critérios de sucesso
 
@@ -22,7 +23,8 @@ Provados por `npm test`:
 - mês, trimestre, semestre e ano cobrem os 365 dias sem sobra nem falta;
 - o check do misogi não mexe nos hábitos, e dados gravados antes dele abrem sem perda;
 - dados ilegíveis geram erro, nunca um ano em branco;
-- a gravação termina sempre no estado mais novo.
+- a gravação termina sempre no estado mais novo;
+- o que foi marcado sem internet ou durante a sincronia não se perde.
 
 Provados no navegador, em tamanho de iPhone:
 
@@ -32,4 +34,4 @@ Provados no navegador, em tamanho de iPhone:
 
 ## Fora desta versão
 
-Widgets e sincronização entre aparelhos.
+Widgets e sincronização do que não é do plano.

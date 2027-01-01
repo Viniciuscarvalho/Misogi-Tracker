@@ -20,7 +20,7 @@ import {
   situacaoDoDia,
   somarDias,
 } from "../dominio";
-import { AvancoPorArea, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
+import { AvancoPorArea, MetasDoDia, MetasEditaveis, NovaMeta, SemanasDoMes } from "../metas";
 import { Icone, Passagem } from "../pecas";
 import { diaCurto, diaLongo, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import type { Divisao, TelaProps } from "./tipos";
@@ -130,7 +130,8 @@ function DoPeriodo({
   estado,
   mudar,
   hoje,
-}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { tipo: Periodo["tipo"] }) {
+  abrir,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje" | "abrir"> & { tipo: Periodo["tipo"] }) {
   const [p, setP] = useState<Periodo>(() => periodoDe(tipo, limitarAoAno(hoje, estado.ano)));
   const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(p);
@@ -180,6 +181,11 @@ function DoPeriodo({
             <p class="livre">Escolha a área e escreva. Nem toda meta precisa estar ligada ao misogi.</p>
           )}
         </section>
+
+        {tipo === "mes" && <SemanasDoMes estado={estado} mudar={mudar} mes={p.n} />}
+        <button type="button" class="texto" onClick={() => abrir({ tipo: "plano" })}>
+          {estado.plano ? "Sincronia com o Claude" : "Trazer um plano do Claude"}
+        </button>
 
         {metas.length > 0 && (
           <section>
