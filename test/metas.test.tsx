@@ -111,3 +111,18 @@ test("a meta guarda a área escolhida, e ir do texto para a área não a guarda 
   expect(guardadas()).toMatchObject([{ texto: "Guardar dinheiro", area: "financeiro" }]);
   expect(raiz.querySelector(".por-area")?.textContent).toBe("Financeiro0 de 1");
 });
+
+test("uma meta do ano recebe o check do mês em Hoje, e ele aparece na área", async () => {
+  await tocar("Ano");
+  await tocar("Saúde");
+  await escrever("Correr 300 km");
+  await sair();
+  await tocar("Hoje");
+  await act(() => {
+    raiz.querySelector<HTMLInputElement>(".metas-do-mes input")?.click();
+  });
+  const mes = new Date().getMonth() + 1;
+  expect(guardadas()).toMatchObject([{ meses: [mes], feita: false, desde: mes }]);
+  await tocar("Metas");
+  expect(raiz.querySelector(".por-area")?.textContent).toBe("Saúde1 de 1");
+});

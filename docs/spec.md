@@ -6,7 +6,7 @@
 2. **Quatro hábitos:** um por trimestre. O hábito novo se soma aos anteriores. Cada um tem meta do dia, mínimo viável, dias da semana e data de início.
 3. **Mínimo viável:** mantém a corrente e aparece separado do completo em todas as visões.
 4. **Seis mini-aventuras:** uma por bimestre.
-5. **Metas** por mês, trimestre, semestre e ano, com o mapa de dias do período. São livres, sem precisar de ligação com o misogi, e ficam guardadas ao sair do campo. Cada uma pode ter uma área: misogi, profissional, pessoal, saúde ou financeiro. Cada área mostra o próprio avanço, e um período soma as metas dos menores dentro dele.
+5. **Metas** por mês, trimestre, semestre e ano, com o mapa de dias do período. São livres, sem precisar de ligação com o misogi, e ficam guardadas ao sair do campo. Cada uma pode ter uma área: misogi, profissional, pessoal, saúde ou financeiro. Metas de trimestre, semestre e ano recebem um check por mês, e cada área mostra os meses lado a lado. Uma meta não é cobrada antes de ser escrita nem depois de concluída.
 
 ## Critérios de sucesso
 

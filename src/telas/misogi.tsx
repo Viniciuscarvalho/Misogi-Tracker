@@ -16,7 +16,7 @@ import {
   totalMisogi,
   trimestreDe,
 } from "../dominio";
-import { MetasParaMarcar } from "../metas";
+import { MetasDoMisogi } from "../metas";
 import { Icone } from "../pecas";
 import { Personagem } from "../personagens";
 import { contar, diaCurto, mesCurto, numero, SEMANA } from "../textos";
@@ -153,7 +153,7 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
       {ligadas.length > 0 && (
         <section>
           <h2>Metas do misogi</h2>
-          <MetasParaMarcar estado={estado} metas={ligadas} mudar={mudar} mostrar="periodo" />
+          <MetasDoMisogi estado={estado} metas={ligadas} mudar={mudar} hoje={hoje} />
         </section>
       )}
 

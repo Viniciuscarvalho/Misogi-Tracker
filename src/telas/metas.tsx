@@ -7,20 +7,23 @@ import {
   type Dia,
   diaDaSemana,
   type Estado,
+  ehDoMes,
   fimDoMes,
   inicioDoMes,
   intervalo,
   limitarAoAno,
-  metasDentroDe,
+  mesAtual,
+  metasDoMes,
+  metasQuePassamPor,
   type Periodo,
   periodoDe,
   quantosPeriodos,
   resumo,
   situacaoDoDia,
 } from "../dominio";
-import { AvancoPorArea, MetasEditaveis } from "../metas";
+import { AvancoPorArea, CheckDoMes, MetasEditaveis } from "../metas";
 import { Icone } from "../pecas";
-import { diaCurto, fraseDoPeriodo, NOME_DA_AREA, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
+import { diaCurto, fraseDoPeriodo, NOME_DA_AREA, nomeDoMes, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import type { TelaProps } from "./tipos";
 
 const SITUACAO = {
@@ -148,7 +151,9 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
   const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(p);
   const metas = estado.metas.filter((m) => m.periodo === chave);
-  const dentro = metasDentroDe(estado, p);
+  const passam = metasQuePassamPor(estado, p);
+  const maiores =
+    p.tipo === "mes" && p.n <= mesAtual(estado, hoje) ? metasDoMes(estado, p.n).filter((m) => !ehDoMes(m)) : [];
   const { tipo } = p;
   return (
     <main class="tela">
@@ -192,7 +197,7 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
       <section>
         <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
         <ul class="lista">
-          <MetasEditaveis metas={metas} mudar={mudar} />
+          <MetasEditaveis estado={estado} metas={metas} mudar={mudar} hoje={hoje} />
           <li>
             <NovaMeta
               key={chave}
@@ -201,22 +206,43 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
               guardar={(t) =>
                 mudar((e) => ({
                   ...e,
-                  metas: [...e.metas, { id: crypto.randomUUID(), periodo: chave, area, texto: t, feita: false }],
+                  metas: [
+                    ...e.metas,
+                    {
+                      id: crypto.randomUUID(),
+                      periodo: chave,
+                      area,
+                      texto: t,
+                      feita: false,
+                      meses: [],
+                      desde: Math.max(1, mesAtual(e, hoje)),
+                    },
+                  ],
                 }))
               }
             />
           </li>
         </ul>
+        {tipo !== "mes" && metas.length > 0 && (
+          <p class="livre">O quadrado conclui a meta. Os círculos marcam os meses em que você avançou.</p>
+        )}
         {metas.length === 0 && (
           <p class="livre">Escolha a área e escreva. Nem toda meta precisa estar ligada ao misogi.</p>
         )}
       </section>
 
-      {dentro.length > 0 && (
+      {maiores.length > 0 && (
         <section>
-          <h2>Avanço por área</h2>
-          <AvancoPorArea metas={dentro} />
-          {tipo !== "mes" && <p class="livre">Soma também as metas dos períodos menores.</p>}
+          <h2>Check de {nomeDoMes(p.n)}</h2>
+          <p class="livre antes">Você avançou nestas metas maiores este mês?</p>
+          <CheckDoMes metas={maiores} mes={p.n} mudar={mudar} />
+        </section>
+      )}
+
+      {(tipo === "mes" ? metas.length + maiores.length : passam.length) > 0 && (
+        <section>
+          <h2>{tipo === "mes" ? "Avanço por área" : "Áreas, mês a mês"}</h2>
+          <AvancoPorArea estado={estado} periodo={p} hoje={hoje} />
         </section>
       )}
 
