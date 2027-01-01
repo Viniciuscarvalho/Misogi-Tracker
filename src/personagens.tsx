@@ -164,13 +164,51 @@ function linhaDe(cor: string) {
   return { fill: "none", stroke: cor, "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
 }
 
-export function Personagem({ n, humor = "esperando", apagado }: { n: number; humor?: Humor; apagado?: boolean }) {
-  const c = TURMA[n] ?? TURMA[0];
+/** Um braço erguido: tubo com contorno, desenhado como dois traços. */
+function Braco({ d, mao, escuro }: { d: string; mao: [number, number]; escuro?: boolean }) {
   return (
-    <svg class={apagado ? "personagem apagado" : "personagem"} viewBox="0 -6 262 392" aria-hidden="true">
+    <>
+      <path d={d} fill="none" stroke={TINTA} stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+      <path
+        d={d}
+        fill="none"
+        stroke={escuro ? TINTA : "#fff"}
+        stroke-width="38"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <circle cx={mao[0]} cy={mao[1]} r="19" fill="#fff" stroke={TINTA} stroke-width="4" />
+    </>
+  );
+}
+
+/** Sozinho, a pessoa abre os braços. Em grupo, ergue por cima das cabeças, para não cobrir o rosto de ninguém. */
+function Bracos({ n, altos }: { n: number; altos?: boolean }) {
+  const { escuro } = TURMA[n] ?? TURMA[0];
+  return altos ? (
+    <>
+      <Braco d="M40 262Q6 150 20 4" mao={[21, -30]} escuro={escuro} />
+      <Braco d="M222 262Q256 150 242 4" mao={[241, -30]} escuro={escuro} />
+    </>
+  ) : (
+    <>
+      <Braco d="M34 262Q-8 214 4 150" mao={[5, 116]} escuro={escuro} />
+      <Braco d="M228 262Q270 214 258 150" mao={[257, 116]} escuro={escuro} />
+    </>
+  );
+}
+
+function Figura({ n, humor, bracos = true }: { n: number; humor: Humor; bracos?: boolean }) {
+  const c = TURMA[n] ?? TURMA[0];
+  const festa = humor === "completo";
+  return (
+    <>
+      {festa && bracos && <Bracos n={n} />}
       {c.tras}
       <path d={TORSO} fill={c.escuro ? TINTA : "#fff"} stroke={TINTA} stroke-width="4" stroke-linejoin="round" />
-      <path d="M46 304Q53 344 53 388M216 304Q209 344 209 388" {...linha} stroke={c.escuro ? "#fff" : TINTA} />
+      {!festa && (
+        <path d="M46 304Q53 344 53 388M216 304Q209 344 209 388" {...linha} stroke={c.escuro ? "#fff" : TINTA} />
+      )}
       <path
         d="M110 176V205C116 217 146 217 151 205V176Z"
         fill="#fff"
@@ -184,6 +222,52 @@ export function Personagem({ n, humor = "esperando", apagado }: { n: number; hum
       {c.frente}
       <Rosto humor={humor} barba={c.barba} />
       {c.peito}
+    </>
+  );
+}
+
+export function Personagem({ n, humor = "esperando", sombra }: { n: number; humor?: Humor; sombra?: boolean }) {
+  return (
+    <svg class={sombra ? "personagem sombra" : "personagem"} viewBox="0 -6 262 392" aria-hidden="true">
+      <Figura n={n} humor={humor} />
+    </svg>
+  );
+}
+
+/** Só a cabeça, para marcar onde a pessoa está no caminho. */
+export const Cabeca = ({ n, ...lugar }: { n: number; x: number; y: number; width: number; height: number }) => (
+  <svg viewBox="40 -8 184 198" aria-hidden="true" {...lugar}>
+    <Figura n={n} humor="minimo" />
+  </svg>
+);
+
+const PASSO = 148;
+
+/** A turma lado a lado, do mesmo chão. Cresce com um personagem por trimestre. */
+export function Turma({ membros }: { membros: { n: number; humor: Humor }[] }) {
+  const largura = 262 + PASSO * (membros.length - 1);
+  const sozinho = membros.length === 1;
+  const lugar = (i: number) => `translate(${i * PASSO} ${i % 2 ? 26 : 0})`;
+  return (
+    <svg class="turma" viewBox={`-16 -6 ${largura + 32} 392`} aria-hidden="true">
+      {!sozinho &&
+        membros.map(
+          ({ n, humor }, i) =>
+            humor === "completo" && (
+              <g key={n} transform={lugar(i)}>
+                <g class="pulo">
+                  <Bracos n={n} altos />
+                </g>
+              </g>
+            ),
+        )}
+      {membros.map(({ n, humor }, i) => (
+        <g key={n} transform={lugar(i)}>
+          <g key={humor} class={humor === "esperando" ? undefined : "pulo"}>
+            <Figura n={n} humor={humor} bracos={sozinho} />
+          </g>
+        </g>
+      ))}
     </svg>
   );
 }

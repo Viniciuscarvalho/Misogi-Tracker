@@ -58,6 +58,15 @@ export function App({ armazem }: { armazem: Armazem }) {
   };
   const mudar = (f: (e: Estado) => Estado) => estado && aplicar(f(estado));
 
+  const virarAno = () => {
+    setFolha(null);
+    if (!estado) return;
+    armazem.arquivar(estado).then(
+      () => setEstado(null),
+      () => setSemSalvar(true),
+    );
+  };
+
   if (carga === "lendo") return null;
   if (carga instanceof Error)
     return (
@@ -114,7 +123,16 @@ export function App({ armazem }: { armazem: Armazem }) {
           </button>
         ))}
       </nav>
-      {folha && <Folhas aberta={folha} estado={estado} hoje={hoje} mudar={mudar} fechar={() => setFolha(null)} />}
+      {folha && (
+        <Folhas
+          aberta={folha}
+          estado={estado}
+          hoje={hoje}
+          mudar={mudar}
+          fechar={() => setFolha(null)}
+          virarAno={virarAno}
+        />
+      )}
     </>
   );
 }

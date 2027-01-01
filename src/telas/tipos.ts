@@ -1,6 +1,7 @@
 import type { Dia, Estado } from "../dominio";
 
-export type FolhaAberta = { tipo: "habito" | "aventura"; i: number } | { tipo: "registro" | "misogi" | "dados" };
+export type FolhaAberta =
+  { tipo: "habito" | "aventura"; i: number } | { tipo: "registro" | "misogi" | "dados" | "novoAno" };
 
 export interface TelaProps {
   estado: Estado;

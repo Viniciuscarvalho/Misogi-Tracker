@@ -26,9 +26,13 @@ export interface Habito {
   nome: string;
   meta: string;
   minimo: string;
+  /** Em ordem de data. Mudar os dias cria uma agenda nova e não reescreve o passado. */
+  agendas: Agenda[];
+}
+export interface Agenda {
+  desde: Dia;
   /** Dias da semana combinados: 0 é domingo. */
   dias: number[];
-  desde: Dia;
 }
 export interface Aventura {
   titulo: string;
@@ -80,9 +84,12 @@ export function intervalo(a: Dia, b: Dia): Dia[] {
   return dias;
 }
 
-export function semanaDe(d: Dia): Dia[] {
-  const domingo = somarDias(d, -diaDaSemana(d));
-  return intervalo(domingo, somarDias(domingo, 6));
+/** Os sete dias que a pessoa pode ver e corrigir: os últimos sete, sem voltar antes de 1º de janeiro. */
+export function seteDias(hoje: Dia): Dia[] {
+  const janeiro = `${anoDe(hoje)}-01-01`;
+  const atras = somarDias(hoje, -6);
+  const inicio = atras < janeiro ? janeiro : atras;
+  return intervalo(inicio, somarDias(inicio, 6));
 }
 
 /** Traz o dia para dentro do ano do desafio. */
@@ -121,13 +128,22 @@ export function inicioSugerido(indice: number, ano: number, hoje: Dia): Dia {
   return hoje > inicio ? limitarAoAno(hoje, ano) : inicio;
 }
 
-export function combinado(h: Habito | null | undefined, d: Dia): h is Habito {
-  return !!h && h.desde <= d && h.dias.includes(diaDaSemana(d));
+export const inicioDo = (h: Habito): Dia => (h.agendas[0] as Agenda).desde;
+export const agendaEm = (h: Habito, d: Dia): Agenda | undefined => h.agendas.findLast((a) => a.desde <= d);
+export const combinado = (h: Habito, d: Dia): boolean => agendaEm(h, d)?.dias.includes(diaDaSemana(d)) ?? false;
+
+/** Antes de começar, a agenda é livre. Depois, a mudança vale de hoje em diante. */
+export function mudarAgenda(agendas: Agenda[], nova: Agenda, hoje: Dia): Agenda[] {
+  const primeira = agendas[0];
+  if (!primeira || primeira.desde >= hoje) return [nova];
+  const atual = agendas.at(-1) as Agenda;
+  if (String(atual.dias) === String(nova.dias)) return agendas;
+  return [...agendas.filter((a) => a.desde < hoje), { desde: hoje, dias: nova.dias }];
 }
 
 /** Posições dos hábitos combinados para o dia. Os trimestres somam: o hábito novo entra e os antigos ficam. */
 export const habitosDoDia = (e: Estado, d: Dia): number[] =>
-  anoDe(d) === e.ano ? e.habitos.flatMap((h, i) => (combinado(h, d) ? [i] : [])) : [];
+  anoDe(d) === e.ano ? e.habitos.flatMap((h, i) => (h && combinado(h, d) ? [i] : [])) : [];
 
 export const marcaDe = (e: Estado, d: Dia, i: number): Marca | undefined => e.marcas[d]?.[i];
 
@@ -149,7 +165,7 @@ export function corrente(e: Estado, i: number, hoje: Dia): number {
   const h = e.habitos[i];
   if (!h) return 0;
   let total = 0;
-  for (let d = limitarAoAno(hoje, e.ano); d >= h.desde; d = somarDias(d, -1)) {
+  for (let d = limitarAoAno(hoje, e.ano); d >= inicioDo(h); d = somarDias(d, -1)) {
     if (!combinado(h, d)) continue;
     if (marcaDe(e, d, i)) total++;
     else if (d !== hoje) break;
@@ -238,14 +254,19 @@ const positivo = (x: unknown) => typeof x === "number" && Number.isFinite(x) && 
 const lista = (x: unknown, ok: (i: unknown) => boolean, n?: number) =>
   Array.isArray(x) && (n === undefined || x.length === n) && x.every(ok);
 
+const ehAgenda = (a: unknown) =>
+  obj(a) &&
+  ehDia(a.desde) &&
+  lista(a.dias, (d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) &&
+  (a.dias as number[]).length > 0;
 const ehHabito = (h: unknown) =>
   obj(h) &&
   txt(h.nome) &&
   txt(h.meta) &&
   txt(h.minimo) &&
-  ehDia(h.desde) &&
-  lista(h.dias, (d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) &&
-  (h.dias as number[]).length > 0;
+  lista(h.agendas, ehAgenda) &&
+  (h.agendas as Agenda[]).length > 0 &&
+  (h.agendas as Agenda[]).every((a, i, todas) => i === 0 || (todas[i - 1] as Agenda).desde < a.desde);
 const ehAventura = (a: unknown) => obj(a) && txt(a.titulo) && txt(a.nota) && diaOuNada(a.feitaEm);
 const ehRegistro = (r: unknown) => obj(r) && txt(r.id) && ehDia(r.dia) && positivo(r.valor);
 const ehMeta = (m: unknown) => obj(m) && txt(m.id) && txt(m.periodo) && txt(m.texto) && typeof m.feita === "boolean";

@@ -1,5 +1,4 @@
 import { bimestreDe } from "../dominio";
-import { Titulo } from "../pecas";
 import { Desenho } from "../personagens";
 import { bimestre, diaCurto } from "../textos";
 import type { TelaProps } from "./tipos";
@@ -9,25 +8,39 @@ export function Aventuras({ estado, hoje, abrir }: TelaProps) {
   const atual = bimestreDe(hoje) - 1;
   return (
     <main class="tela">
-      <Titulo antes="mini" verde="aventuras" legenda={`${feitas} de 6 feitas`} />
-      <div class="aventuras">
+      <header>
+        <h1>Seis mini-aventuras</h1>
+        <p class="frase">
+          {feitas === 0
+            ? "Uma coisa diferente a cada dois meses: uma trilha nova, uma receita difícil, uma cidade que você não conhece."
+            : feitas === 6
+              ? "As seis estão carimbadas."
+              : `${feitas} ${feitas === 1 ? "carimbada" : "carimbadas"}, ${6 - feitas} pela frente.`}
+        </p>
+      </header>
+      <ol class="aventuras">
         {estado.aventuras.map((a, i) => (
-          <button
-            type="button"
-            key={i}
-            class={`cartao${a?.feitaEm ? " feita" : ""}${a ? "" : " aberta"}`}
-            onClick={() => abrir({ tipo: "aventura", i })}
-          >
-            <span class="mono">{bimestre(i)}</span>
-            <Desenho n={i} />
-            <b>{a?.titulo ?? (i === atual ? "escolher agora" : "a escolher")}</b>
-            {a?.feitaEm && <span class="mono">feita em {diaCurto(a.feitaEm)}</span>}
-          </button>
+          <li key={i}>
+            <button
+              type="button"
+              class={a || i === atual ? "" : "longe"}
+              onClick={() => abrir({ tipo: "aventura", i })}
+            >
+              <Desenho n={i} />
+              <span class="aventura-texto">
+                <b>{a?.titulo ?? (i === atual ? "Escolher agora" : "A escolher")}</b>
+                <span>{bimestre(i)}</span>
+              </span>
+              {a?.feitaEm && (
+                <span class="carimbo">
+                  feita
+                  <b>{diaCurto(a.feitaEm)}</b>
+                </span>
+              )}
+            </button>
+          </li>
         ))}
-      </div>
-      <p class="nota">
-        Uma coisa diferente a cada dois meses: uma trilha nova, uma receita difícil, uma cidade que você não conhece.
-      </p>
+      </ol>
     </main>
   );
 }

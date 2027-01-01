@@ -1,5 +1,14 @@
 import { useState } from "preact/hooks";
-import { type Dia, type Habito, inicioDoMes, inicioSugerido, limitarAoAno, type Misogi } from "./dominio";
+import {
+  type Dia,
+  type Habito,
+  inicioDo,
+  inicioDoMes,
+  inicioSugerido,
+  limitarAoAno,
+  type Misogi,
+  mudarAgenda,
+} from "./dominio";
 import { Campo } from "./pecas";
 import { lerNumero, SEMANA } from "./textos";
 
@@ -88,9 +97,10 @@ export function FormHabito({
   const [nome, setNome] = useState(inicial?.nome ?? "");
   const [meta, setMeta] = useState(inicial?.meta ?? "");
   const [minimo, setMinimo] = useState(inicial?.minimo ?? "");
-  const [dias, setDias] = useState(inicial?.dias ?? [0, 1, 2, 3, 4, 5, 6]);
-  const [desde, setDesde] = useState(inicial?.desde ?? inicioSugerido(indice, ano, hoje));
+  const [dias, setDias] = useState(inicial?.agendas.at(-1)?.dias ?? [0, 1, 2, 3, 4, 5, 6]);
+  const [desde, setDesde] = useState(inicial?.agendas[0]?.desde ?? inicioSugerido(indice, ano, hoje));
   const [erro, setErro] = useState("");
+  const comecou = !!inicial && inicioDo(inicial) < hoje;
   return (
     <form
       onInput={() => setErro("")}
@@ -101,7 +111,12 @@ export function FormHabito({
         if (!minimo.trim()) return setErro("Defina o mínimo viável. É ele que segura a corrente nos dias difíceis.");
         if (dias.length === 0) return setErro("Escolha pelo menos um dia da semana.");
         if (!desde) return setErro("Escolha a data de início.");
-        salvar({ nome: nome.trim(), meta: meta.trim(), minimo: minimo.trim(), dias, desde: limitarAoAno(desde, ano) });
+        salvar({
+          nome: nome.trim(),
+          meta: meta.trim(),
+          minimo: minimo.trim(),
+          agendas: mudarAgenda(inicial?.agendas ?? [], { desde: limitarAoAno(desde, ano), dias }, hoje),
+        });
       }}
     >
       <Campo rotulo="Hábito" valor={nome} mudar={setNome} placeholder="Estudar" maxLength={40} />
@@ -130,14 +145,18 @@ export function FormHabito({
           ))}
         </div>
       </fieldset>
-      <Campo
-        rotulo="Começa em"
-        type="date"
-        valor={desde}
-        mudar={setDesde}
-        min={inicioDoMes(ano, 1)}
-        max={`${ano}-12-31`}
-      />
+      {comecou ? (
+        <p class="dica solta">Mudar os dias vale de hoje em diante. O que já passou fica como está.</p>
+      ) : (
+        <Campo
+          rotulo="Começa em"
+          type="date"
+          valor={desde}
+          mudar={setDesde}
+          min={inicioDoMes(ano, 1)}
+          max={`${ano}-12-31`}
+        />
+      )}
       <Erro texto={erro} />
       <button class="principal">{acao}</button>
     </form>

@@ -15,22 +15,23 @@ import {
   limitesDo,
   marcar,
   mesesDo,
+  mudarAgenda,
   novoEstado,
   periodoDe,
   quantosPeriodos,
   resumo,
-  semanaDe,
+  seteDias,
   situacaoDoDia,
   trocar,
 } from "../src/dominio";
+import { lerNumero } from "../src/textos";
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
 const habito = (desde: string, dias = TODOS): Habito => ({
   nome: "ler",
   meta: "45 min",
   minimo: "2 páginas",
-  dias,
-  desde,
+  agendas: [{ desde, dias }],
 });
 const base = (): Estado => ({
   ...novoEstado(2027, { titulo: "Ler 30 livros", motivo: "", alvo: 30, unidade: "livros" }),
@@ -45,9 +46,10 @@ describe("calendário", () => {
     expect(diasNoAno(2027)).toBe(365);
     expect(diasNoAno(2028)).toBe(366);
   });
-  it("começa a semana no domingo e atravessa o ano", () => {
-    expect(semanaDe("2027-01-01")[0]).toBe("2026-12-27");
-    expect(semanaDe("2027-01-01")[6]).toBe("2027-01-02");
+  it("sempre deixa corrigir ontem, e no início do ano não mostra dezembro", () => {
+    expect(seteDias("2027-01-10")).toEqual(intervalo("2027-01-04", "2027-01-10"));
+    expect(seteDias("2027-01-02")[0]).toBe("2027-01-01");
+    expect(seteDias("2027-01-02")).toHaveLength(7);
   });
 });
 
@@ -107,6 +109,44 @@ describe("corrente", () => {
   it("trocar de completo para mínimo substitui", () => {
     const e = marcar(marcar(base(), "2027-01-01", 0, "completo"), "2027-01-01", 0, "minimo");
     expect(e.marcas["2027-01-01"]).toEqual({ 0: "minimo" });
+  });
+});
+
+describe("mudança de agenda", () => {
+  const tresPorSemana = { ...base(), habitos: [habito("2027-01-01", [1, 3, 5]), null, null, null] };
+  const marcado = marcarVarios(
+    tresPorSemana,
+    intervalo("2027-01-01", "2027-03-01").filter((d) => habitosDoDia(tresPorSemana, d).length),
+  );
+  const agendas = (e: Estado) => (e.habitos[0] as Habito).agendas;
+  it("não transforma descanso antigo em falta", () => {
+    const novas = mudarAgenda(agendas(marcado), { desde: "2027-01-01", dias: TODOS }, "2027-03-02");
+    const e = {
+      ...marcado,
+      habitos: trocar(marcado.habitos, 0, { ...(marcado.habitos[0] as Habito), agendas: novas }),
+    };
+    expect(corrente(e, 0, "2027-03-02")).toBe(corrente(marcado, 0, "2027-03-02"));
+    expect(resumo(e, { tipo: "ano", n: 1 }, "2027-03-02").constancia).toBe(100);
+    expect(habitosDoDia(e, "2027-03-02")).toEqual([0]);
+  });
+  it("mudar duas vezes no mesmo dia deixa só a última", () => {
+    const uma = mudarAgenda(agendas(marcado), { desde: "2027-01-01", dias: TODOS }, "2027-03-02");
+    expect(mudarAgenda(uma, { desde: "2027-01-01", dias: [0] }, "2027-03-02")).toEqual([
+      { desde: "2027-01-01", dias: [1, 3, 5] },
+      { desde: "2027-03-02", dias: [0] },
+    ]);
+  });
+  it("antes de começar, troca a agenda inteira", () => {
+    expect(mudarAgenda([{ desde: "2027-04-01", dias: [1] }], { desde: "2027-04-05", dias: [2] }, "2027-03-02")).toEqual(
+      [{ desde: "2027-04-05", dias: [2] }],
+    );
+  });
+});
+
+describe("números digitados", () => {
+  it("entende vírgula, ponto e milhar", () => {
+    expect(["1,5", "1.5", "1.000", "1.234,5", "30"].map(lerNumero)).toEqual([1.5, 1.5, 1000, 1234.5, 30]);
+    expect(["", "0", "-1", "abc"].map(lerNumero)).toEqual([null, null, null, null]);
   });
 });
 

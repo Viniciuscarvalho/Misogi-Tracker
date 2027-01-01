@@ -4,6 +4,8 @@ import { type Estado, lerEstado } from "./dominio";
 export interface Armazem {
   ler(): Promise<Estado | null>;
   gravar(e: Estado): Promise<void>;
+  /** Guarda o ano que terminou e deixa o lugar livre para o próximo. */
+  arquivar(e: Estado): Promise<void>;
 }
 
 const CHAVE = "misogi.v1";
@@ -31,6 +33,10 @@ export function armazemLocal(storage: Storage): Armazem {
     },
     async gravar(e) {
       storage.setItem(CHAVE, JSON.stringify(e));
+    },
+    async arquivar(e) {
+      storage.setItem(`${CHAVE}.${e.ano}`, JSON.stringify(e));
+      storage.removeItem(CHAVE);
     },
   };
 }

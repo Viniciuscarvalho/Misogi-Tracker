@@ -1,8 +1,10 @@
 import { useState } from "preact/hooks";
 import { anoDe, type Dia, type Estado, mesDe, novoEstado, trimestreDe, trocar } from "../dominio";
 import { FormHabito, FormMisogi } from "../formularios";
-import { Titulo } from "../pecas";
-import { Personagem } from "../personagens";
+import { Turma } from "../personagens";
+
+/** No iPhone, o navegador e o app instalado guardam dados separados. */
+const noSafari = (navigator as { standalone?: boolean }).standalone === false;
 
 export function Inicio({
   hoje,
@@ -25,17 +27,30 @@ export function Inicio({
   if (passo === 0)
     return (
       <main class="tela boas-vindas">
-        <Titulo antes="meu ano" verde="misogi" legenda="um desafio, o ano inteiro" />
-        <div class="turma">
-          {[0, 1, 2, 3].map((n) => (
-            <div class="cartao" key={n}>
-              <Personagem n={n} humor={n === 0 ? "completo" : "minimo"} />
-            </div>
-          ))}
-        </div>
+        <header>
+          <h1>misogi</h1>
+          <p class="frase">Um desafio difícil para {ano}. Um hábito novo por trimestre para chegar lá.</p>
+        </header>
+        <Turma
+          membros={[
+            { n: 0, humor: "minimo" },
+            { n: 1, humor: "minimo" },
+            { n: 2, humor: "minimo" },
+            { n: 3, humor: "minimo" },
+          ]}
+        />
         <div class="rodape">
-          <button type="button" class="principal" onClick={() => ir(1)}>
-            Montar meu {ano}
+          {noSafari && (
+            <div class="instalar">
+              <b>Instale antes de começar</b>
+              <p>
+                Toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra pelo ícone: o que você criar aqui
+                no navegador não passa para o app instalado.
+              </p>
+            </div>
+          )}
+          <button type="button" class={noSafari ? "secundario" : "principal"} onClick={() => ir(1)}>
+            {noSafari ? "Usar só no navegador" : `Montar meu ${ano}`}
           </button>
           <button type="button" class="texto" onClick={restaurar}>
             Já tenho uma cópia dos dados
@@ -52,7 +67,10 @@ export function Inicio({
       </div>
       {passo === 1 ? (
         <>
-          <Titulo antes="o" verde="desafio" legenda="um só, para marcar o ano" />
+          <header>
+            <h1>O desafio</h1>
+            <p class="frase">Um só, para marcar o ano inteiro.</p>
+          </header>
           <FormMisogi
             key="misogi"
             inicial={estado?.misogi}
@@ -66,7 +84,10 @@ export function Inicio({
       ) : (
         estado && (
           <>
-            <Titulo antes="o primeiro" verde="hábito" legenda={`o do ${tri + 1}º trimestre. os outros vêm depois`} />
+            <header>
+              <h1>O primeiro hábito</h1>
+              <p class="frase">Este é o do {tri + 1}º trimestre. Os outros entram na turma depois.</p>
+            </header>
             <FormHabito
               key="habito"
               indice={tri}

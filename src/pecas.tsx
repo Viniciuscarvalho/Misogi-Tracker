@@ -1,28 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef } from "preact/hooks";
 
-/** Título no estilo da referência: preto pesado com uma palavra em verde. */
-export function Titulo({
-  antes,
-  verde,
-  depois,
-  legenda,
-}: {
-  antes?: string;
-  verde: string;
-  depois?: string;
-  legenda?: string;
-}) {
-  return (
-    <header class="titulo">
-      <h1>
-        {antes} <em>{verde}</em> {depois}
-      </h1>
-      {legenda && <p class="mono">{legenda}</p>}
-    </header>
-  );
-}
-
 export function Folha({
   titulo,
   fechar,

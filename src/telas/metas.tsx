@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { Caminho, Pedra } from "../caminho";
 import {
   chavePeriodo,
   type Dia,
@@ -8,46 +9,51 @@ import {
   inicioDoMes,
   intervalo,
   limitarAoAno,
-  mesesDo,
   type Periodo,
   periodoDe,
   quantosPeriodos,
   resumo,
   situacaoDoDia,
 } from "../dominio";
-import { Icone, Titulo } from "../pecas";
-import { diaCurto, faixaDoPeriodo, nomeDoMes, numero, PERIODOS, tituloDoPeriodo } from "../textos";
+import { Icone } from "../pecas";
+import { diaCurto, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import type { TelaProps } from "./tipos";
 
 const SITUACAO = {
   livre: "sem hábito",
-  vazio: "sem registro",
+  vazio: "vazio",
   parcial: "em parte",
   minimo: "mínimo",
   completo: "completo",
+  futuro: "ainda não chegou",
 };
 
-function Mes({ estado, mes, hoje, grande }: { estado: Estado; mes: number; hoje: Dia; grande: boolean }) {
+function Mes({ estado, mes, hoje }: { estado: Estado; mes: number; hoje: Dia }) {
   const dias = intervalo(inicioDoMes(estado.ano, mes), fimDoMes(estado.ano, mes));
   return (
-    <div class={grande ? "mes grande" : "mes"}>
-      {!grande && <h3>{nomeDoMes(mes)}</h3>}
-      <div class="grade">
-        {dias.map((d, i) => {
-          const s = d > hoje ? "futuro" : situacaoDoDia(estado, d);
-          return (
-            <i
-              key={d}
-              class={`ponto ${s}${d === hoje ? " hoje" : ""}`}
-              style={i === 0 ? { gridColumnStart: diaDaSemana(d) + 1 } : undefined}
-              role="img"
-              aria-label={`${diaCurto(d)}: ${s === "futuro" ? "ainda não chegou" : SITUACAO[s]}`}
-            >
-              {grande ? Number(d.slice(8)) : null}
-            </i>
-          );
-        })}
-      </div>
+    <div class="calendario">
+      {SEMANA.map((s) => (
+        <abbr key={s} title={s}>
+          {s[0]}
+        </abbr>
+      ))}
+      {dias.map((d, i) => {
+        const s = d > hoje ? "futuro" : situacaoDoDia(estado, d);
+        return (
+          <div
+            key={d}
+            class={d === hoje ? "dia hoje" : "dia"}
+            style={i === 0 ? { gridColumnStart: diaDaSemana(d) + 1 } : undefined}
+            role="img"
+            aria-label={`${diaCurto(d)}: ${SITUACAO[s]}`}
+          >
+            <span>{Number(d.slice(8))}</span>
+            <svg viewBox="-10 -10 20 20" aria-hidden="true">
+              <Pedra situacao={s} r={8.5} />
+            </svg>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -55,78 +61,69 @@ function Mes({ estado, mes, hoje, grande }: { estado: Estado; mes: number; hoje:
 export function Metas({ estado, mudar, hoje }: TelaProps) {
   const [p, setP] = useState<Periodo>(() => periodoDe("mes", limitarAoAno(hoje, estado.ano)));
   const [texto, setTexto] = useState("");
-  const r = resumo(estado, p, hoje);
   const chave = chavePeriodo(p);
   const metas = estado.metas.filter((m) => m.periodo === chave);
-  const total = quantosPeriodos(p.tipo);
+  const { tipo } = p;
   return (
     <main class="tela">
       <div class="segmentos" role="group" aria-label="Período">
-        {PERIODOS.map(([tipo, nome]) => (
+        {PERIODOS.map(([t, nome]) => (
           <button
             type="button"
-            key={tipo}
-            aria-pressed={p.tipo === tipo}
-            onClick={() => setP(periodoDe(tipo, limitarAoAno(hoje, estado.ano)))}
+            key={t}
+            aria-pressed={tipo === t}
+            onClick={() => setP(periodoDe(t, limitarAoAno(hoje, estado.ano)))}
           >
             {nome}
           </button>
         ))}
       </div>
-      <div class="navegar">
-        <button
-          type="button"
-          class="redondo"
-          aria-label="Período anterior"
-          disabled={p.n === 1}
-          onClick={() => setP({ ...p, n: p.n - 1 })}
-        >
-          <Icone nome="esquerda" />
-        </button>
-        <Titulo verde={tituloDoPeriodo(p, estado.ano)} legenda={faixaDoPeriodo(p, estado.ano)} />
-        <button
-          type="button"
-          class="redondo"
-          aria-label="Próximo período"
-          disabled={p.n === total}
-          onClick={() => setP({ ...p, n: p.n + 1 })}
-        >
-          <Icone nome="direita" />
-        </button>
-      </div>
+      <header class="periodo">
+        <h1>{tituloDoPeriodo(p, estado.ano)}</h1>
+        {tipo !== "ano" && (
+          <div>
+            <button
+              type="button"
+              class="redondo"
+              aria-label="Período anterior"
+              disabled={p.n === 1}
+              onClick={() => setP({ ...p, n: p.n - 1 })}
+            >
+              <Icone nome="esquerda" />
+            </button>
+            <button
+              type="button"
+              class="redondo"
+              aria-label="Próximo período"
+              disabled={p.n === quantosPeriodos(tipo)}
+              onClick={() => setP({ ...p, n: p.n + 1 })}
+            >
+              <Icone nome="direita" />
+            </button>
+          </div>
+        )}
+      </header>
+      <p class="frase">{fraseDoPeriodo(resumo(estado, p, hoje), estado.misogi.unidade)}</p>
 
-      <section class="cartao">
-        <dl class="numeros">
-          <div>
-            <dd>{r.constancia === null ? "–" : `${r.constancia}%`}</dd>
-            <dt>constância</dt>
-          </div>
-          <div>
-            <dd>{r.completos}</dd>
-            <dt>completos</dt>
-          </div>
-          <div>
-            <dd>{r.minimos}</dd>
-            <dt>mínimos</dt>
-          </div>
-          <div>
-            <dd>{numero(r.avanco)}</dd>
-            <dt>{estado.misogi.unidade}</dt>
-          </div>
-        </dl>
-        <div class={`meses ${p.tipo}`}>
-          {mesesDo(p).map((m) => (
-            <Mes key={m} estado={estado} mes={m} hoje={hoje} grande={p.tipo === "mes"} />
-          ))}
-        </div>
-        <p class="legenda" aria-hidden="true">
-          <i class="ponto completo" /> completo <i class="ponto minimo" /> mínimo <i class="ponto parcial" /> em parte
-        </p>
-      </section>
+      {tipo === "mes" ? (
+        <Mes estado={estado} mes={p.n} hoje={hoje} />
+      ) : (
+        <Caminho estado={estado} periodo={{ tipo, n: p.n }} hoje={hoje} />
+      )}
+      <ul class="legenda" aria-hidden="true">
+        {(["completo", "minimo", "parcial", "vazio"] as const).map((s) => (
+          <li key={s}>
+            <svg viewBox="-10 -10 20 20" aria-hidden="true">
+              <Pedra situacao={s} r={8.5} />
+            </svg>
+            {SITUACAO[s]}
+          </li>
+        ))}
+      </ul>
 
       <section>
-        <h2 class="secao">metas {p.tipo === "ano" ? "do ano" : p.tipo === "mes" ? "do mês" : `do ${p.tipo}`}</h2>
-        <ul class="cartao lista">
+        <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
+        <ul class="lista">
           {metas.map((m) => (
             <li key={m.id}>
               <label>
@@ -134,7 +131,10 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
                   type="checkbox"
                   checked={m.feita}
                   onChange={() =>
-                    mudar((e) => ({ ...e, metas: e.metas.map((x) => (x.id === m.id ? { ...x, feita: !x.feita } : x)) }))
+                    mudar((e) => ({
+                      ...e,
+                      metas: e.metas.map((x) => (x.id === m.id ? { ...x, feita: !x.feita } : x)),
+                    }))
                   }
                 />
                 <span>{m.texto}</span>
@@ -166,7 +166,7 @@ export function Metas({ estado, mudar, hoje }: TelaProps) {
               <input
                 type="text"
                 aria-label="Nova meta"
-                placeholder="Nova meta"
+                placeholder="Escrever uma meta"
                 maxLength={120}
                 enterkeyhint="done"
                 value={texto}

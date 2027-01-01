@@ -10,6 +10,7 @@ interface Props {
   hoje: Dia;
   mudar: (f: (e: Estado) => Estado) => void;
   fechar: () => void;
+  virarAno: () => void;
 }
 
 export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
@@ -50,6 +51,18 @@ export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
       return <FolhaAventura {...p} i={aberta.i} />;
     case "dados":
       return <FolhaDados {...p} />;
+    case "novoAno":
+      return (
+        <Folha titulo="Começar outro ano" fechar={fechar}>
+          <p>
+            O ano {estado.ano} sai da tela e fica arquivado neste aparelho. Para poder abrir de novo depois, salve uma
+            cópia antes, em Misogi.
+          </p>
+          <button type="button" class="principal" onClick={p.virarAno}>
+            Arquivar {estado.ano} e começar
+          </button>
+        </Folha>
+      );
   }
 }
 

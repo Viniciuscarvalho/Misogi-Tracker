@@ -5,12 +5,23 @@ Base: a imagem "a turma da obra".
 | Uso | Cor |
 | --- | --- |
 | Fundo | `#f4f2ee` |
-| Cartões | `#ffffff` |
+| Campos e dia escolhido | `#ffffff` |
 | Traço e texto | `#1a1a1a` |
 | Destaque | `#175b45` |
 
-Inter pesada e apertada nos títulos, com uma palavra em verde. JetBrains Mono nas legendas.
-Personagens de busto, traço preto uniforme, cortados pela borda do cartão, com um único detalhe verde.
+## Tipografia
+
+- **Dela Gothic One** nos títulos e números: gótica japonesa de cartaz, larga e pesada.
+- **Zen Kaku Gothic New** no resto: gótica japonesa de texto, com os acentos do português.
+
+## Ideias que seguram o visual
+
+- **A turma cresce.** Cada trimestre traz um personagem. Na tela Hoje estão em cena só os hábitos do dia, e quem foi completo levanta os braços. Quem ainda não chegou é silhueta.
+- **O ano é um caminho.** Trimestre, semestre e ano são trechos da mesma trilha, que sobe de janeiro até o portal. A cabeça marca hoje e as bandeiras marcam aventuras feitas.
+- **Uma marca só.** Cheia é completo, meia é mínimo, ponto no centro é em parte, vazia é vazio. Muda a forma, não só a cor.
+- **Sem cartões.** Faixas de cor de ponta a ponta e linhas pretas separam os assuntos.
+
+Revisado com os critérios da skill [impeccable](https://github.com/pbakaus/impeccable).
 
 ## Referências do Mobbin
 

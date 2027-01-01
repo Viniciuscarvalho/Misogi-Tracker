@@ -1,4 +1,4 @@
-import { type Dia, diaDaSemana, mesDe, mesesDo, type Periodo, type TipoPeriodo } from "./dominio";
+import { type Dia, diaDaSemana, mesDe, type Periodo, type Resumo, type TipoPeriodo } from "./dominio";
 
 export const MESES = [
   "janeiro",
@@ -30,21 +30,27 @@ export const bimestre = (i: number) => `${mesCurto(i * 2 + 1)} e ${mesCurto(i * 
 export const numero = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 export const contar = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
 
-export function tituloDoPeriodo(p: Periodo, ano: number): string {
-  if (p.tipo === "mes") return nomeDoMes(p.n);
-  if (p.tipo === "ano") return String(ano);
-  return `${p.n}º ${p.tipo}`;
-}
-export function faixaDoPeriodo(p: Periodo, ano: number): string {
-  const m = mesesDo(p);
-  if (p.tipo === "mes") return String(ano);
-  return `${nomeDoMes(m[0] as number)} a ${nomeDoMes(m[m.length - 1] as number)}`;
-}
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** "1,5" e "1.5" valem o mesmo. Devolve null se não for um número maior que zero. */
+export function tituloDoPeriodo(p: Periodo, ano: number): string {
+  if (p.tipo === "mes") return maiuscula(nomeDoMes(p.n));
+  if (p.tipo === "ano") return String(ano);
+  return `${maiuscula(p.tipo)} ${p.n}`;
+}
+/** "1,5" e "1.5" valem o mesmo; "1.000" é mil. Devolve null se não for um número maior que zero. */
 export function lerNumero(texto: string): number | null {
-  const limpo = texto.trim().replace(",", ".");
+  const semMilhar = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(texto.trim()) ? texto.replaceAll(".", "") : texto;
+  const limpo = semMilhar.trim().replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(limpo)) return null;
   const n = Number(limpo);
   return n > 0 ? n : null;
+}
+
+/** O resumo do período em uma frase. */
+export function fraseDoPeriodo(r: Resumo, unidade: string): string {
+  if (r.constancia === null)
+    return r.avanco > 0 ? `Você registrou ${numero(r.avanco)} ${unidade}.` : "Ainda não há nada para contar aqui.";
+  const vezes = `${contar(r.completos, "vez completo", "vezes completo")} e ${contar(r.minimos, "vez no mínimo", "vezes no mínimo")}`;
+  const avanco = r.avanco > 0 ? ` Somou ${numero(r.avanco)} ${unidade}.` : "";
+  return `Você apareceu em ${r.constancia}% dos dias combinados: ${vezes}.${avanco}`;
 }
