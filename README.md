@@ -18,6 +18,16 @@ sh factory/check.sh --area tudo
 
 O projeto usa a fábrica [Salt](https://github.com/Viniciuscarvalho/Salt). Veja [factory/README.md](factory/README.md).
 
+## Publicar
+
+O app fica em https://misogi-tracker.viniciuscarvalho789.workers.dev. Com a credencial do Cloudflare em `CLOUDFLARE_API_TOKEN` e a conta em `CLOUDFLARE_ACCOUNT_ID`:
+
+```sh
+npm run publicar
+```
+
+O comando testa, compila, junta tudo num único Worker (`publicar/worker.mjs`) e publica. Os dados continuam só no aparelho.
+
 ## Onde está cada coisa
 
 | Arquivo | O que tem |

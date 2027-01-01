@@ -9,7 +9,8 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verificar": "npm test && npm run build"
+    "verificar": "npm test && npm run build",
+    "publicar": "npm run verificar && node publicar/worker.mjs && npx -y wrangler@4 deploy"
   },
   "dependencies": {
     "@fontsource/dela-gothic-one": "^6.0.1",
