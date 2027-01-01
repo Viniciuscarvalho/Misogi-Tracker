@@ -230,6 +230,35 @@ export const tirarDoDia = (e: Estado, id: string, d: Dia): Estado => ({
   }),
 });
 
+/** Tudo o que foi marcado numa área no ano. No misogi vale o dia: as metas do dia ligadas a ele já o marcam. */
+export function pecasDaArea(e: Estado, area: Area): number {
+  const doDia =
+    area === "misogi" ? e.diasMisogi.length : e.doDia.reduce((s, m) => s + (m.area === area ? m.feitas.length : 0), 0);
+  return e.metas.reduce((s, m) => s + (m.area === area ? m.meses.length + Number(m.feita) : 0), doDia);
+}
+
+/** Onde atuar agora numa área: primeiro o dia, depois o período mais curto. `null` se nada espera. */
+export function proximaDaArea(
+  e: Estado,
+  area: Area,
+  hoje: Dia,
+): { rotulo: string; texto: string; onde: "dia" | TipoPeriodo } | null {
+  if (anoDe(hoje) !== e.ano) return null;
+  const doDia = metasDoDia(e, hoje).find((m) => m.area === area && !m.feitas.includes(hoje));
+  if (doDia) return { rotulo: "Para hoje", texto: doDia.texto, onde: "dia" };
+  for (const tipo of Object.keys(MESES_POR) as TipoPeriodo[]) {
+    const m = metasDe(e, periodoDe(tipo, hoje)).find((x) => x.area === area && !x.feita && !checada(x, mesDe(hoje)));
+    if (m) return { rotulo: ROTULO[tipo], texto: m.texto, onde: tipo };
+  }
+  return null;
+}
+const ROTULO: Record<TipoPeriodo, string> = {
+  mes: "Para este mês",
+  trimestre: "Para o trimestre",
+  semestre: "Para o semestre",
+  ano: "Para o ano",
+};
+
 export interface EmAberto {
   misogi: boolean;
   /** Hábitos e metas do dia ainda sem marca. */

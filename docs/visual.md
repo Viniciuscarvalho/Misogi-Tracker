@@ -19,6 +19,7 @@ Base: a imagem "a turma da obra".
 - **A turma cresce.** Cada trimestre traz um personagem. Na tela Hoje estão em cena só os hábitos do dia, e quem foi completo levanta os braços. Quem ainda não chegou é silhueta.
 - **O ano é um caminho.** Trimestre, semestre e ano são trechos da mesma trilha, que sobe de janeiro até o portal. A cabeça marca hoje e as bandeiras marcam aventuras feitas.
 - **Uma marca só.** Cheia é completo, meia é mínimo, ponto no centro é em parte, vazia é vazio. Muda a forma, não só a cor.
+- **Cada área tem uma obra.** Portal, prédio, casa, árvore e reserva sobem peça por peça, em desenho a traço. É o gráfico do avanço: nada de porcentagem nem medalha.
 - **Sem cartões.** Faixas de cor de ponta a ponta e linhas pretas separam os assuntos.
 
 Revisado com os critérios da skill [impeccable](https://github.com/pbakaus/impeccable).
@@ -30,3 +31,9 @@ Revisado com os critérios da skill [impeccable](https://github.com/pbakaus/impe
 - [Tiimo](https://mobbin.com/screens/2e03a5b5-269f-4706-97c1-14fcdae273fb): cartões brancos para o dia
 - [KOHO](https://mobbin.com/screens/8ce05eb0-1666-42bb-88fb-60c1429b2d62): avanço em meta longa
 - [The New Yorker](https://mobbin.com/screens/8582919c-5a14-4418-bfa7-fb459c09d79d): grade de desenhos a traço
+
+Para o banner das áreas:
+
+- [Finch](https://mobbin.com/screens/9f5f5f5d-d475-403e-9aa0-902da053bc4b): cada meta cumprida aproxima a recompensa
+- [QUITTR](https://mobbin.com/screens/fb252c42-80e6-4881-be55-3fc836c8c47b): uma parte acende a cada hábito
+- [Hypelist](https://mobbin.com/screens/5479ca71-0a6a-4e85-8a12-d4ab03b6305a): marcador que mostra a vez no banner

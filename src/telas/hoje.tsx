@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { BannerDasAreas } from "../banner";
 import { Pedra } from "../caminho";
 import {
   anoDe,
@@ -20,7 +21,7 @@ import {
   trimestreDe,
 } from "../dominio";
 import { recadoDoDia } from "../encorajar";
-import { guardarLembrete, HORA_PADRAO, lerLembrete, podeLembrar } from "../lembrete";
+import { guardarLembrete, HORA_PADRAO, lerLembrete } from "../lembrete";
 import { MetasDoDia, MetasPorPeriodo } from "../metas";
 import { Desenho, Personagem, Turma } from "../personagens";
 import { bimestre, contar, diaCurto, diaLongo, numero, SEMANA } from "../textos";
@@ -44,7 +45,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
   const faltaHabito = !estado.habitos[tri] && anoDe(hoje) === estado.ano;
   const ontem = somarDias(hoje, -1);
   const [dispensou, setDispensou] = useState(false);
-  const convidar = !dispensou && anoDe(hoje) === estado.ano && podeLembrar() && !lerLembrete();
+  const convidar = !dispensou && anoDe(hoje) === estado.ano && !lerLembrete();
   const numeroDoDia = String(diaDoAno(dia));
   return (
     <main class="tela tela-hoje">
@@ -89,6 +90,8 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
         })}
       </nav>
 
+      {anoDe(hoje) === estado.ano && <BannerDasAreas estado={estado} hoje={hoje} verMetas={verMetas} />}
+
       <section class="faixa-verde">
         <h2>{estado.misogi.titulo}</h2>
         {anoDe(dia) === estado.ano && (
@@ -106,13 +109,6 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
           Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
         </button>
       </section>
-
-      {anoDe(dia) === estado.ano && (
-        <section class="metas-de-hoje">
-          <h2>{dia === hoje ? "Metas de hoje" : `Metas de ${diaCurto(dia)}`}</h2>
-          <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
-        </section>
-      )}
 
       {convidar && (
         <section class="convite">
@@ -133,6 +129,13 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
               Agora não
             </button>
           </div>
+        </section>
+      )}
+
+      {anoDe(dia) === estado.ano && (
+        <section class="metas-de-hoje">
+          <h2>{dia === hoje ? "Metas de hoje" : `Metas de ${diaCurto(dia)}`}</h2>
+          <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
         </section>
       )}
 

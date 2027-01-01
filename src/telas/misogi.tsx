@@ -16,6 +16,7 @@ import {
   totalMisogi,
   trimestreDe,
 } from "../dominio";
+import { lerLembrete } from "../lembrete";
 import { MetasDoMisogi } from "../metas";
 import { Icone } from "../pecas";
 import { Personagem } from "../personagens";
@@ -110,6 +111,7 @@ function AnoEmRiscos({ estado, hoje }: { estado: Estado; hoje: Dia }) {
 
 export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
   const { misogi } = estado;
+  const lembrete = lerLembrete();
   const atual = trimestreDe(hoje) - 1;
   const ligadas = estado.metas.filter((m) => m.area === "misogi");
   const registros = [...estado.registros].sort((a, b) => b.dia.localeCompare(a.dia));
@@ -122,6 +124,9 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
       {anoDe(hoje) === estado.ano && (
         <section>
           <CheckMisogi estado={estado} dia={hoje} hoje={hoje} mudar={mudar} />
+          <button type="button" class="texto" onClick={() => abrir({ tipo: "lembrete" })}>
+            Lembrete diário: {lembrete?.situacao === "ligado" ? `às ${lembrete.hora}` : "desligado"}
+          </button>
         </section>
       )}
       <section>
@@ -197,9 +202,6 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
           </ul>
         </section>
       )}
-      <button type="button" class="texto" onClick={() => abrir({ tipo: "lembrete" })}>
-        Lembrete diário
-      </button>
       <button type="button" class="texto" onClick={() => abrir({ tipo: "dados" })}>
         Cópia de segurança dos dados
       </button>

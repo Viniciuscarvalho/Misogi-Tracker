@@ -21,6 +21,18 @@ export function lerLembrete(): Lembrete | null {
 }
 export const guardarLembrete = (l: Lembrete) => localStorage.setItem(CHAVE, JSON.stringify(l));
 
+/** O que falta para ligar o lembrete neste aparelho, ou `null` se nada falta. */
+export function oQueFalta(): string | null {
+  const instalado = matchMedia("(display-mode: standalone)").matches || "standalone" in navigator === false;
+  if (podeLembrar())
+    return Notification.permission === "denied"
+      ? "As notificações do Misogi estão bloqueadas. No iPhone, abra Ajustes, Notificações, Misogi e permita."
+      : null;
+  return instalado
+    ? "Este aparelho não aceita notificações de apps da web. No iPhone, é preciso ter o iOS 16.4 ou mais novo."
+    : "Abra o Misogi pelo ícone da Tela de Início. No Safari, o iPhone não permite notificações.";
+}
+
 export const podeLembrar = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 const pedir = (caminho: string, corpo: unknown = null) =>
@@ -71,9 +83,11 @@ export async function desligar(l: Lembrete): Promise<Lembrete> {
   return novo;
 }
 
-export async function testar(l: Lembrete): Promise<boolean> {
-  const { status } = await (await pedir(`${l.id}/teste`)).json();
-  return status >= 200 && status < 300;
+export class Recusado extends Error {}
+
+export async function testar(l: Lembrete): Promise<void> {
+  const { status, motivo } = await (await pedir(`${l.id}/teste`)).json();
+  if (status < 200 || status >= 300) throw new Recusado(`${status} ${motivo ?? ""}`.trim());
 }
 
 /** Ao abrir o app, confirma a assinatura: o sistema pode tê-la trocado. */

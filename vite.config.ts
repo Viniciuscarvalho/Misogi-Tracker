@@ -28,11 +28,15 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k.startsWith("misogi-") && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  e.waitUntil((async () => {
+    const nomes = await caches.keys();
+    const velhos = nomes.filter((k) => k.startsWith("misogi-") && k !== CACHE);
+    await Promise.all(velhos.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // Versões antigas do app não sabem se trocar: a página delas recarrega daqui, uma única vez.
+    if (velhos.length > 0 && !nomes.includes("atualiza-sozinho"))
+      for (const c of await self.clients.matchAll({ type: "window" })) c.navigate(c.url).catch(() => {});
+  })());
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;

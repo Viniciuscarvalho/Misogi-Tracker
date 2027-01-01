@@ -24,8 +24,10 @@ import {
   metasDoMes,
   mudarAgenda,
   novoEstado,
+  pecasDaArea,
   periodoDe,
   porArea,
+  proximaDaArea,
   quantosPeriodos,
   resumo,
   seteDias,
@@ -34,6 +36,7 @@ import {
   tirarDoDia,
   trocar,
 } from "../src/dominio";
+import { pecasNaObra } from "../src/obras";
 import { lerNumero } from "../src/textos";
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
@@ -313,4 +316,28 @@ it("meta do dia vale só para ele; a repetida segue até ser parada, sem perder 
 it("dados gravados antes das metas do dia continuam abrindo", () => {
   const { doDia: _, ...antigo } = novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" });
   expect(lerEstado(antigo)?.doDia).toEqual([]);
+});
+
+it("cada marca vale uma peça na obra da área, e o misogi conta o dia uma vez só", () => {
+  const m = (id: string, area: "misogi" | "saude", periodo: string, x = {}) => ({
+    ...{ id, area, periodo, texto: id, feita: false, meses: [], desde: 1 },
+    ...x,
+  });
+  const d = (id: string, area: "misogi" | "saude", feitas: string[]) => ({
+    ...{ id, area, texto: id, desde: "2027-01-01", ate: null, feitas },
+  });
+  const e: Estado = {
+    ...novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" }),
+    diasMisogi: ["2027-01-01"],
+    metas: [m("ano", "saude", "ano-1", { meses: [1, 2] }), m("mês", "saude", "mes-3", { feita: true })],
+    doDia: [d("ler", "misogi", ["2027-01-01"]), d("andar", "saude", ["2027-03-01"])],
+  };
+  expect([pecasDaArea(e, "misogi"), pecasDaArea(e, "saude"), pecasDaArea(e, "pessoal")]).toEqual([1, 4, 0]);
+  // Primeiro o dia, depois a meta maior ainda sem avanço no mês.
+  expect(proximaDaArea(e, "saude", "2027-03-02")).toMatchObject({ texto: "andar", onde: "dia" });
+  expect(proximaDaArea(e, "saude", "2027-03-01")).toMatchObject({ texto: "ano", onde: "ano" });
+  expect(proximaDaArea(checarMeta(e, "ano", 3), "saude", "2027-03-01")).toBeNull();
+});
+it("a obra fica inteira ao fechar 12 peças e recomeça na marca seguinte", () => {
+  expect([0, 1, 12, 13, 24].map(pecasNaObra)).toEqual([0, 1, 12, 1, 12]);
 });

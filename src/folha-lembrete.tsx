@@ -9,7 +9,9 @@ import {
   HORA_PADRAO,
   lerLembrete,
   ligar,
+  oQueFalta,
   podeLembrar,
+  Recusado,
   SemPermissao,
   testar,
 } from "./lembrete";
@@ -22,6 +24,7 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
+  const falta = oQueFalta();
   const ligado = lembrete?.situacao === "ligado";
   // Com o dia completo, o próximo lembrete é o de amanhã.
   const recado = notificacaoDoDia(estado, diaCompleto(estado, hoje) ? somarDias(hoje, 1) : hoje);
@@ -40,8 +43,10 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
       .then(setAviso, (e) =>
         setErro(
           e instanceof SemPermissao
-            ? "As notificações estão bloqueadas. Libere em Ajustes, Notificações, Misogi."
-            : "Não consegui falar com o servidor. Tente de novo em instantes.",
+            ? (oQueFalta() ?? "Sem a permissão, o lembrete não chega. Toque de novo e escolha Permitir.")
+            : e instanceof Recusado
+              ? `O serviço de notificações recusou o envio (${e.message}). Desligue, ligue de novo e repita o teste.`
+              : "Não consegui falar com o servidor. Tente de novo em instantes.",
         ),
       )
       .finally(() => setOcupado(false));
@@ -57,7 +62,12 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
         <b>{recado.titulo}</b>
         <span>{recado.corpo}</span>
       </div>
-      {podeLembrar() ? (
+      {falta && (
+        <p class="falta">
+          <b>{falta}</b>
+        </p>
+      )}
+      {podeLembrar() && (
         <>
           <Campo rotulo="Horário" type="time" valor={hora} mudar={setHora} />
           <button
@@ -81,8 +91,8 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
                 disabled={ocupado}
                 onClick={() =>
                   fazer(async () => {
-                    if (!(await testar(lembrete))) throw new Error("recusado");
-                    return "Enviado. Ele chega em alguns segundos.";
+                    await testar(lembrete);
+                    return "Enviado. Ele chega em alguns segundos. No modo silencioso, aparece sem som.";
                   })
                 }
               >
@@ -103,11 +113,6 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
             </div>
           )}
         </>
-      ) : (
-        <p>
-          <b>Abra o app pelo ícone da Tela de Início para ligar.</b> O iPhone só permite notificações no app instalado,
-          a partir do iOS 16.4.
-        </p>
       )}
       <Erro texto={erro} />
       <p class="dica" aria-live="polite">
