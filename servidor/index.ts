@@ -62,7 +62,7 @@ export class Lembretes {
       else await s.delete("feito");
       return vazio(204);
     }
-    if (pathname === "/teste") return Response.json({ status: await this.enviar(lembrete) });
+    if (pathname === "/teste") return Response.json(await this.enviar(lembrete));
     return vazio(404);
   }
 
@@ -76,7 +76,7 @@ export class Lembretes {
     // Quem já marcou o dia não precisa de lembrete. E nunca são dois no mesmo dia.
     if ((await s.get("feito")) === hoje || (await s.get("enviado")) === hoje) return amanha();
 
-    const status = await this.enviar(lembrete).catch(() => 0);
+    const { status } = await this.enviar(lembrete).catch(() => ({ status: 0 }));
     if (status === 404 || status === 410) return s.deleteAll(); // o aparelho saiu: apaga tudo
     const tentativas = ((await s.get<number>("tentativas")) ?? 0) + 1;
     if (status >= 200 && status < 300) {
@@ -89,7 +89,7 @@ export class Lembretes {
     return amanha();
   }
 
-  private async enviar({ endereco }: Lembrete): Promise<number> {
+  private async enviar({ endereco }: Lembrete): Promise<{ status: number; motivo: string }> {
     const casa = this.env.LEMBRETES;
     const chaves = (await (await casa.get(casa.idFromName("chaves")).fetch("https://interno/chaves")).json()) as Chaves;
     const contato = (await this.ctx.storage.get<string>("contato")) ?? "";
@@ -103,8 +103,9 @@ export class Lembretes {
         Topic: "misogi",
       },
     });
-    if (!r.ok) console.warn("push recusado", r.status, (await r.text()).slice(0, 200));
-    return r.status;
+    const motivo = r.ok ? "" : (await r.text()).slice(0, 200);
+    if (motivo) console.warn("push recusado", r.status, motivo);
+    return { status: r.status, motivo };
   }
 }
 
