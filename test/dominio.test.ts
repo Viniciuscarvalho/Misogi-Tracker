@@ -17,9 +17,11 @@ import {
   marcar,
   marcarMisogi,
   mesesDo,
+  metasDentroDe,
   mudarAgenda,
   novoEstado,
   periodoDe,
+  porArea,
   quantosPeriodos,
   resumo,
   seteDias,
@@ -226,5 +228,36 @@ describe("check diário do misogi", () => {
   });
   it("recusa um dia que não existe", () => {
     expect(lerEstado({ ...base(), diasMisogi: ["2027-02-30"] })).toBeNull();
+  });
+});
+
+describe("metas por área", () => {
+  const meta = (id: string, periodo: string, area: "misogi" | "saude" | null = null) => ({
+    id,
+    periodo,
+    area,
+    texto: id,
+    feita: false,
+  });
+  const e = {
+    ...base(),
+    metas: [meta("a", "mes-4", "saude"), meta("b", "trimestre-2", "misogi"), meta("c", "mes-1"), meta("d", "ano-1")],
+  };
+  const ids = (tipo: "mes" | "trimestre" | "semestre" | "ano", n: number) =>
+    metasDentroDe(e, { tipo, n }).map((m) => m.id);
+  it("soma as metas dos períodos menores, nunca as dos maiores", () => {
+    expect(ids("mes", 4)).toEqual(["a"]);
+    expect(ids("trimestre", 2)).toEqual(["a", "b"]);
+    expect(ids("semestre", 1)).toEqual(["a", "b", "c"]);
+    expect(ids("semestre", 2)).toEqual([]);
+    expect(ids("ano", 1)).toEqual(["a", "b", "c", "d"]);
+  });
+  it("põe o misogi primeiro e o que não tem área por último", () => {
+    expect(porArea(e.metas).map((g) => g.area)).toEqual(["misogi", "saude", null]);
+  });
+  it("abre metas antigas sem área e recusa área desconhecida", () => {
+    const antiga = { id: "x", periodo: "mes-1", texto: "Minha meta", feita: true };
+    expect(lerEstado({ ...base(), metas: [antiga] })?.metas).toEqual([{ ...antiga, area: null }]);
+    expect(lerEstado({ ...base(), metas: [{ ...antiga, area: "outra" }] })).toBeNull();
   });
 });

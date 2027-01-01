@@ -39,8 +39,13 @@ export interface Aventura {
   nota: string;
   feitaEm: Dia | null;
 }
+/** O misogi é o centro. As outras áreas andam ao lado, com avanço próprio. */
+export const AREAS = ["misogi", "profissional", "pessoal", "saude", "financeiro"] as const;
+export type Area = (typeof AREAS)[number];
 export interface Meta {
   id: string;
+  /** `null` é uma meta ainda sem área. */
+  area: Area | null;
   periodo: string;
   texto: string;
   feita: boolean;
@@ -121,6 +126,35 @@ export function limitesDo(p: Periodo, ano: number): [Dia, Dia] {
   const meses = mesesDo(p);
   return [inicioDoMes(ano, meses[0] as number), fimDoMes(ano, meses[meses.length - 1] as number)];
 }
+
+export function periodoDaChave(chave: string): Periodo | null {
+  const [tipo, n] = chave.split("-");
+  if (!tipo || !Object.hasOwn(MESES_POR, tipo)) return null;
+  const p = { tipo: tipo as TipoPeriodo, n: Number(n) };
+  return Number.isInteger(p.n) && p.n >= 1 && p.n <= quantosPeriodos(p.tipo) ? p : null;
+}
+
+// ---------- metas ----------
+
+/** As metas do período e dos períodos menores dentro dele: o ano soma tudo. */
+export function metasDentroDe(e: Estado, p: Periodo): Meta[] {
+  const meses = mesesDo(p);
+  return e.metas.filter((m) => {
+    const dela = periodoDaChave(m.periodo);
+    return dela !== null && mesesDo(dela).every((x) => meses.includes(x));
+  });
+}
+
+export const mudarMeta = (e: Estado, id: string, mudanca: Partial<Omit<Meta, "id">>): Estado => ({
+  ...e,
+  metas: e.metas.map((m) => (m.id === id ? { ...m, ...mudanca } : m)),
+});
+
+/** Misogi primeiro, depois as outras áreas, e por fim o que ainda não tem área. */
+export const porArea = (metas: Meta[]): { area: Area | null; metas: Meta[] }[] =>
+  [...AREAS, null]
+    .map((area) => ({ area, metas: metas.filter((m) => m.area === area) }))
+    .filter((g) => g.metas.length > 0);
 
 // ---------- hábitos ----------
 
@@ -288,7 +322,9 @@ const ehHabito = (h: unknown) =>
   (h.agendas as Agenda[]).every((a, i, todas) => i === 0 || (todas[i - 1] as Agenda).desde < a.desde);
 const ehAventura = (a: unknown) => obj(a) && txt(a.titulo) && txt(a.nota) && diaOuNada(a.feitaEm);
 const ehRegistro = (r: unknown) => obj(r) && txt(r.id) && ehDia(r.dia) && positivo(r.valor);
-const ehMeta = (m: unknown) => obj(m) && txt(m.id) && txt(m.periodo) && txt(m.texto) && typeof m.feita === "boolean";
+const ehArea = (a: unknown) => a === undefined || a === null || AREAS.includes(a as Area);
+const ehMeta = (m: unknown) =>
+  obj(m) && txt(m.id) && txt(m.periodo) && txt(m.texto) && typeof m.feita === "boolean" && ehArea(m.area);
 const ehMarcas = (m: unknown) =>
   obj(m) &&
   Object.entries(m).every(
@@ -316,8 +352,10 @@ export function lerEstado(x: unknown): Estado | null {
     ehMarcas(x.marcas) &&
     lista(x.aventuras, (a) => a === null || ehAventura(a), 6) &&
     lista(x.metas, ehMeta);
-  // Dados gravados antes do check diário não têm `diasMisogi`.
-  return ok ? ({ diasMisogi: [], ...x } as unknown as Estado) : null;
+  if (!ok) return null;
+  // Dados gravados por versões anteriores não têm `diasMisogi` nem a área das metas.
+  const e = x as unknown as Estado;
+  return { ...e, diasMisogi: e.diasMisogi ?? [], metas: e.metas.map((m) => ({ ...m, area: m.area ?? null })) };
 }
 
 export function lerCopia(texto: string): Estado | null {

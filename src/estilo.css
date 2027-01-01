@@ -774,6 +774,90 @@ h2 {
   color: var(--cinza);
   text-wrap: pretty;
 }
+.meta {
+  flex: 1;
+  padding: 12px 0;
+}
+.lista .meta label {
+  padding: 0;
+}
+.meta select,
+.meta small {
+  display: block;
+  margin-left: 38px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--cinza);
+}
+.meta small:empty {
+  display: none;
+}
+.meta select {
+  min-height: 32px;
+  padding: 0 20px 0 0;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f5e58' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    right center / 15px no-repeat;
+}
+.campo-verde .meta small,
+.campo-verde .lista :checked + span {
+  color: #cfe0d8;
+}
+.campo-verde .lista :checked {
+  border-color: #fff;
+}
+.metas-do-mes {
+  padding-top: 24px;
+  border-top: 2px solid var(--tinta);
+}
+.nova-meta {
+  flex: 1;
+  padding-bottom: 16px;
+}
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.areas button {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+  font-size: 15px;
+  font-weight: 900;
+}
+.areas [aria-pressed="true"] {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+.por-area li {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.tracos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tracos i {
+  width: 9px;
+  height: 24px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px var(--tinta);
+}
+.tracos .feito {
+  background: var(--verde);
+  box-shadow: none;
+}
 .nova {
   flex: 1;
   display: flex;

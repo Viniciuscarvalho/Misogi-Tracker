@@ -1,4 +1,4 @@
-import { type Dia, diaDaSemana, mesDe, type Periodo, type Resumo, type TipoPeriodo } from "./dominio";
+import { type Area, type Dia, diaDaSemana, mesDe, type Periodo, type Resumo, type TipoPeriodo } from "./dominio";
 
 export const MESES = [
   "janeiro",
@@ -21,6 +21,14 @@ export const PERIODOS: [TipoPeriodo, string][] = [
   ["semestre", "Semestre"],
   ["ano", "Ano"],
 ];
+
+export const NOME_DA_AREA: Record<Area, string> = {
+  misogi: "Misogi",
+  profissional: "Profissional",
+  pessoal: "Pessoal",
+  saude: "Saúde",
+  financeiro: "Financeiro",
+};
 
 export const nomeDoMes = (m: number) => MESES[m - 1] ?? "";
 export const mesCurto = (m: number) => nomeDoMes(m).slice(0, 3);

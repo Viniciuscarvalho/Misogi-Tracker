@@ -16,6 +16,7 @@ import {
   totalMisogi,
   trimestreDe,
 } from "../dominio";
+import { MetasParaMarcar } from "../metas";
 import { Icone } from "../pecas";
 import { Personagem } from "../personagens";
 import { contar, diaCurto, mesCurto, numero, SEMANA } from "../textos";
@@ -110,6 +111,7 @@ function AnoEmRiscos({ estado, hoje }: { estado: Estado; hoje: Dia }) {
 export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
   const { misogi } = estado;
   const atual = trimestreDe(hoje) - 1;
+  const ligadas = estado.metas.filter((m) => m.area === "misogi");
   const registros = [...estado.registros].sort((a, b) => b.dia.localeCompare(a.dia));
   return (
     <main class="tela campo-verde">
@@ -147,6 +149,13 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
           </button>
         </div>
       </section>
+
+      {ligadas.length > 0 && (
+        <section>
+          <h2>Metas do misogi</h2>
+          <MetasParaMarcar estado={estado} metas={ligadas} mudar={mudar} mostrar="periodo" />
+        </section>
+      )}
 
       <section>
         <h2>A turma do ano</h2>

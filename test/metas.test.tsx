@@ -26,6 +26,11 @@ const tocar = (nome: string) =>
   act(() => {
     [...raiz.querySelectorAll("button")].find((b) => b.textContent === nome)?.click();
   });
+const sair = () =>
+  act(() => {
+    campo().focus();
+    campo().blur();
+  });
 const avisar = (alvo: EventTarget, tipo: string) =>
   act(() => {
     alvo.dispatchEvent(new Event(tipo, { bubbles: tipo === "submit", cancelable: true }));
@@ -57,7 +62,7 @@ test.each([
 ])("%s: fechar o teclado guarda a meta", async (nome, chave) => {
   await tocar(nome);
   await escrever("Visitar minha avó");
-  await avisar(campo(), "blur");
+  await sair();
   expect(guardadas()).toMatchObject([{ texto: "Visitar minha avó", feita: false }]);
   expect(guardadas()[0]?.periodo.startsWith(chave)).toBe(true);
   expect(raiz.querySelector(".lista")?.textContent).toContain("Visitar minha avó");
@@ -87,9 +92,22 @@ test("fechar o app no meio guarda a meta", async () => {
 
 test("o botão não guarda a meta em dobro, nem uma meta vazia", async () => {
   await escrever("Aprender a nadar");
-  await avisar(campo(), "blur");
+  await sair();
   await avisar(campo().form as HTMLFormElement, "submit");
   await escrever("   ");
-  await avisar(campo(), "blur");
+  await sair();
   expect(guardadas()).toHaveLength(1);
+});
+
+test("a meta guarda a área escolhida, e ir do texto para a área não a guarda antes da hora", async () => {
+  await escrever("Guardar dinheiro");
+  await act(() => {
+    campo().focus();
+    [...raiz.querySelectorAll<HTMLButtonElement>(".areas button")].at(-1)?.focus();
+  });
+  expect(guardadas()).toEqual([]);
+  await tocar("Financeiro");
+  await avisar(campo().form as HTMLFormElement, "submit");
+  expect(guardadas()).toMatchObject([{ texto: "Guardar dinheiro", area: "financeiro" }]);
+  expect(raiz.querySelector(".por-area")?.textContent).toBe("Financeiro0 de 1");
 });
