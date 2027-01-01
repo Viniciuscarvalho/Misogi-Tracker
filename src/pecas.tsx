@@ -1,0 +1,100 @@
+import type { ComponentChildren } from "preact";
+import { useEffect, useId, useRef } from "preact/hooks";
+
+export function Folha({
+  titulo,
+  fechar,
+  children,
+}: {
+  titulo: string;
+  fechar: () => void;
+  children: ComponentChildren;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: o Esc já fecha o dialog; o clique é só para o fundo
+    <dialog
+      ref={ref}
+      class="folha"
+      aria-labelledby={id}
+      onClose={fechar}
+      onClick={(e) => e.target === ref.current && ref.current?.close()}
+    >
+      <div class="folha-corpo">
+        <div class="folha-topo">
+          <h2 id={id}>{titulo}</h2>
+          <button type="button" class="redondo" aria-label="Fechar" onClick={() => ref.current?.close()}>
+            <Icone nome="x" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+interface CampoProps {
+  rotulo: string;
+  valor: string;
+  mudar: (v: string) => void;
+  dica?: string;
+  linhas?: number;
+  placeholder?: string;
+  inputMode?: "decimal";
+  type?: "date";
+  min?: string;
+  max?: string;
+  maxLength?: number;
+}
+
+export function Campo({ rotulo, valor, mudar, dica, linhas, type, maxLength = 80, ...resto }: CampoProps) {
+  const id = useId();
+  // Os tipos do Preact separam "text" e "date" em ramos diferentes; para este campo os dois são iguais.
+  const tipo = { type: type ?? "text" } as { type: "text" };
+  return (
+    <div class="campo">
+      <label for={id}>{rotulo}</label>
+      {linhas ? (
+        <textarea
+          id={id}
+          rows={linhas}
+          value={valor}
+          placeholder={resto.placeholder}
+          maxLength={300}
+          onInput={(e) => mudar(e.currentTarget.value)}
+        />
+      ) : (
+        <input
+          id={id}
+          {...tipo}
+          autocomplete="off"
+          maxLength={maxLength}
+          {...resto}
+          value={valor}
+          onInput={(e) => mudar(e.currentTarget.value)}
+        />
+      )}
+      {dica && <p class="dica">{dica}</p>}
+    </div>
+  );
+}
+
+const ICONES = {
+  hoje: <path d="M4 12.5L9.5 18L20 6.5" />,
+  metas: <path d="M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z" />,
+  misogi: <path d="M3 5Q12 8 21 5M6 10.5H18M7.5 7V20M16.5 7V20" />,
+  aventuras: <path d="M3 19L9.5 7L13 13L15 10L21 19Z" />,
+  x: <path d="M6 6L18 18M18 6L6 18" />,
+  esquerda: <path d="M15 5L8 12L15 19" />,
+  direita: <path d="M9 5L16 12L9 19" />,
+  mais: <path d="M12 5V19M5 12H19" />,
+};
+export const Icone = ({ nome }: { nome: keyof typeof ICONES }) => (
+  <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
+    {ICONES[nome]}
+  </svg>
+);

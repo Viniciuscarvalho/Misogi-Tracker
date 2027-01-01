@@ -1,0 +1,154 @@
+import { useEffect, useState } from "preact/hooks";
+import { Pedra } from "../caminho";
+import {
+  anoDe,
+  bimestreDe,
+  corrente,
+  type Dia,
+  diaDaSemana,
+  diaDoAno,
+  diasNoAno,
+  habitosDoDia,
+  marcaDe,
+  marcar,
+  seteDias,
+  situacaoDoDia,
+  trimestreDe,
+} from "../dominio";
+import { Desenho, Personagem, Turma } from "../personagens";
+import { bimestre, contar, diaCurto, diaLongo, SEMANA } from "../textos";
+import { Avanco } from "./misogi";
+import type { TelaProps } from "./tipos";
+
+export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
+  const [escolhido, setEscolhido] = useState<Dia | null>(null);
+  const dia = escolhido ?? hoje;
+  // Ao virar o dia ou voltar para o app, a tela volta para hoje: marcar pensando em hoje não pode mexer em ontem.
+  useEffect(() => {
+    const voltar = () => setEscolhido(null);
+    voltar();
+    document.addEventListener("visibilitychange", voltar);
+    return () => document.removeEventListener("visibilitychange", voltar);
+  }, [hoje]);
+  const habitos = habitosDoDia(estado, dia);
+  const tri = trimestreDe(hoje) - 1;
+  const bi = bimestreDe(hoje) - 1;
+  const aventura = estado.aventuras[bi];
+  const faltaHabito = !estado.habitos[tri] && anoDe(hoje) === estado.ano;
+  const numeroDoDia = String(diaDoAno(dia));
+  return (
+    <main class="tela tela-hoje">
+      <div class="cena">
+        <p class="cena-topo">
+          <span aria-hidden="true">dia</span>
+          <span>{diaLongo(dia)}</span>
+        </p>
+        <h1 class={`n${numeroDoDia.length}`}>
+          <span class="so-leitor">dia </span>
+          {numeroDoDia}
+          <span class="so-leitor"> de {diasNoAno(estado.ano)}</span>
+        </h1>
+        <div class={`elenco e${habitos.length}`}>
+          {habitos.length > 0 ? (
+            <Turma membros={habitos.map((n) => ({ n, humor: marcaDe(estado, dia, n) ?? "esperando" }))} />
+          ) : (
+            <Personagem n={tri} sombra={faltaHabito} />
+          )}
+        </div>
+      </div>
+
+      <nav class="semana" aria-label="Últimos dias">
+        {seteDias(hoje).map((d) => {
+          const fora = d > hoje || anoDe(d) !== estado.ano;
+          return (
+            <button
+              type="button"
+              key={d}
+              disabled={fora}
+              aria-label={diaLongo(d)}
+              aria-current={d === dia ? "date" : undefined}
+              onClick={() => setEscolhido(d === hoje ? null : d)}
+            >
+              <span>{SEMANA[diaDaSemana(d)]?.slice(0, 3)}</span>
+              <b>{Number(d.slice(8))}</b>
+              <svg viewBox="-10 -10 20 20" aria-hidden="true">
+                <Pedra situacao={fora ? "futuro" : situacaoDoDia(estado, d)} r={8.5} />
+              </svg>
+            </button>
+          );
+        })}
+      </nav>
+
+      <section aria-label="Hábitos do dia" class="habitos">
+        {habitos.map((i) => {
+          const h = estado.habitos[i];
+          if (!h) return null;
+          const marca = marcaDe(estado, dia, i);
+          const dias = corrente(estado, i, hoje);
+          return (
+            <article key={i}>
+              <h2>{h.nome}</h2>
+              <p>{dias > 0 ? `${contar(dias, "dia seguido", "dias seguidos")}` : "comece a corrente"}</p>
+              <div class="marcas">
+                <button
+                  type="button"
+                  aria-pressed={marca === "completo"}
+                  onClick={() => mudar((e) => marcar(e, dia, i, "completo"))}
+                >
+                  <b>Completo</b>
+                  <span>{h.meta}</span>
+                </button>
+                <button
+                  type="button"
+                  class="min"
+                  aria-pressed={marca === "minimo"}
+                  onClick={() => mudar((e) => marcar(e, dia, i, "minimo"))}
+                >
+                  <b>Mínimo</b>
+                  <span>{h.minimo}</span>
+                </button>
+              </div>
+            </article>
+          );
+        })}
+        {faltaHabito && (
+          <div class="recado">
+            <h2>Falta alguém na turma</h2>
+            <p>O {tri + 1}º trimestre pede um hábito novo. Ele se soma aos que você já tem.</p>
+            <button type="button" class="principal" onClick={() => abrir({ tipo: "habito", i: tri })}>
+              Escolher o hábito
+            </button>
+          </div>
+        )}
+        {anoDe(hoje) > estado.ano && (
+          <div class="recado">
+            <h2>{estado.ano} terminou</h2>
+            <p>O caminho inteiro está em Metas.</p>
+            <button type="button" class="principal" onClick={() => abrir({ tipo: "novoAno" })}>
+              Montar {anoDe(hoje)}
+            </button>
+          </div>
+        )}
+        {habitos.length === 0 && estado.habitos[tri] && anoDe(hoje) === estado.ano && (
+          <p class="recado">Nada combinado para este dia. Descansar também conta.</p>
+        )}
+      </section>
+
+      <section class="faixa-verde">
+        <h2>{estado.misogi.titulo}</h2>
+        <Avanco estado={estado} hoje={hoje} />
+        <button type="button" class="principal" onClick={() => abrir({ tipo: "registro" })}>
+          Registrar avanço
+        </button>
+      </section>
+
+      <button type="button" class="aventura-do-dia" onClick={() => abrir({ tipo: "aventura", i: bi })}>
+        <Desenho n={bi} />
+        <span class="aventura-texto">
+          <b>{aventura?.titulo ?? "Escolher a mini-aventura"}</b>
+          <span>{aventura?.feitaEm ? `feita em ${diaCurto(aventura.feitaEm)}` : bimestre(bi)}</span>
+        </span>
+      </button>
+    </main>
+  );
+}

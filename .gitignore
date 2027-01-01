@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# Evidência e logs do portão da fábrica
+build/

@@ -1,0 +1,308 @@
+/** Regras do Misogi. Tudo aqui é puro: sem relógio, sem tela e sem armazenamento. */
+
+/** Dia no formato AAAA-MM-DD, sempre no calendário local da pessoa. */
+export type Dia = string;
+export type Marca = "completo" | "minimo";
+export type TipoPeriodo = "mes" | "trimestre" | "semestre" | "ano";
+export interface Periodo {
+  tipo: TipoPeriodo;
+  /** Posição no ano, a partir de 1. */
+  n: number;
+}
+
+export interface Misogi {
+  titulo: string;
+  motivo: string;
+  alvo: number;
+  unidade: string;
+  concluidoEm: Dia | null;
+}
+export interface Registro {
+  id: string;
+  dia: Dia;
+  valor: number;
+}
+export interface Habito {
+  nome: string;
+  meta: string;
+  minimo: string;
+  /** Em ordem de data. Mudar os dias cria uma agenda nova e não reescreve o passado. */
+  agendas: Agenda[];
+}
+export interface Agenda {
+  desde: Dia;
+  /** Dias da semana combinados: 0 é domingo. */
+  dias: number[];
+}
+export interface Aventura {
+  titulo: string;
+  nota: string;
+  feitaEm: Dia | null;
+}
+export interface Meta {
+  id: string;
+  periodo: string;
+  texto: string;
+  feita: boolean;
+}
+export interface Estado {
+  versao: 1;
+  ano: number;
+  misogi: Misogi;
+  registros: Registro[];
+  /** Um por trimestre. */
+  habitos: (Habito | null)[];
+  /** dia → posição do hábito → marca */
+  marcas: Record<Dia, Record<string, Marca>>;
+  /** Uma por bimestre. */
+  aventuras: (Aventura | null)[];
+  metas: Meta[];
+}
+
+// ---------- calendário ----------
+
+const MS_DIA = 86_400_000;
+const utc = (d: Dia) => Date.parse(`${d}T00:00:00Z`);
+const deUtc = (ms: number): Dia => new Date(ms).toISOString().slice(0, 10);
+const p2 = (n: number) => String(n).padStart(2, "0");
+
+export const diaLocal = (d: Date): Dia => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+export const somarDias = (d: Dia, n: number): Dia => deUtc(utc(d) + n * MS_DIA);
+export const diaDaSemana = (d: Dia): number => new Date(utc(d)).getUTCDay();
+export const mesDe = (d: Dia): number => Number(d.slice(5, 7));
+export const anoDe = (d: Dia): number => Number(d.slice(0, 4));
+export const diasNoAno = (ano: number): number => diaDoAno(`${ano}-12-31`);
+export const diaDoAno = (d: Dia): number => Math.round((utc(d) - utc(`${d.slice(0, 4)}-01-01`)) / MS_DIA) + 1;
+export const inicioDoMes = (ano: number, mes: number): Dia => `${ano}-${p2(mes)}-01`;
+export const fimDoMes = (ano: number, mes: number): Dia => deUtc(Date.UTC(ano, mes, 0));
+export const trimestreDe = (d: Dia): number => Math.ceil(mesDe(d) / 3);
+export const bimestreDe = (d: Dia): number => Math.ceil(mesDe(d) / 2);
+
+export function intervalo(a: Dia, b: Dia): Dia[] {
+  const dias: Dia[] = [];
+  for (let d = a; d <= b; d = somarDias(d, 1)) dias.push(d);
+  return dias;
+}
+
+/** Os sete dias que a pessoa pode ver e corrigir: os últimos sete, sem voltar antes de 1º de janeiro. */
+export function seteDias(hoje: Dia): Dia[] {
+  const janeiro = `${anoDe(hoje)}-01-01`;
+  const atras = somarDias(hoje, -6);
+  const inicio = atras < janeiro ? janeiro : atras;
+  return intervalo(inicio, somarDias(inicio, 6));
+}
+
+/** Traz o dia para dentro do ano do desafio. */
+export function limitarAoAno(d: Dia, ano: number): Dia {
+  if (anoDe(d) < ano) return `${ano}-01-01`;
+  if (anoDe(d) > ano) return `${ano}-12-31`;
+  return d;
+}
+
+// ---------- períodos ----------
+
+const MESES_POR: Record<TipoPeriodo, number> = { mes: 1, trimestre: 3, semestre: 6, ano: 12 };
+
+export const quantosPeriodos = (tipo: TipoPeriodo): number => 12 / MESES_POR[tipo];
+export const chavePeriodo = (p: Periodo): string => `${p.tipo}-${p.n}`;
+export const periodoDe = (tipo: TipoPeriodo, d: Dia): Periodo => ({
+  tipo,
+  n: Math.ceil(mesDe(d) / MESES_POR[tipo]),
+});
+
+export function mesesDo(p: Periodo): number[] {
+  const tamanho = MESES_POR[p.tipo];
+  return Array.from({ length: tamanho }, (_, i) => (p.n - 1) * tamanho + i + 1);
+}
+
+export function limitesDo(p: Periodo, ano: number): [Dia, Dia] {
+  const meses = mesesDo(p);
+  return [inicioDoMes(ano, meses[0] as number), fimDoMes(ano, meses[meses.length - 1] as number)];
+}
+
+// ---------- hábitos ----------
+
+/** Um hábito nasce no início do seu trimestre, ou hoje se o trimestre já começou. */
+export function inicioSugerido(indice: number, ano: number, hoje: Dia): Dia {
+  const inicio = inicioDoMes(ano, indice * 3 + 1);
+  return hoje > inicio ? limitarAoAno(hoje, ano) : inicio;
+}
+
+export const inicioDo = (h: Habito): Dia => (h.agendas[0] as Agenda).desde;
+export const agendaEm = (h: Habito, d: Dia): Agenda | undefined => h.agendas.findLast((a) => a.desde <= d);
+export const combinado = (h: Habito, d: Dia): boolean => agendaEm(h, d)?.dias.includes(diaDaSemana(d)) ?? false;
+
+/** Antes de começar, a agenda é livre. Depois, a mudança vale de hoje em diante. */
+export function mudarAgenda(agendas: Agenda[], nova: Agenda, hoje: Dia): Agenda[] {
+  const primeira = agendas[0];
+  if (!primeira || primeira.desde >= hoje) return [nova];
+  const atual = agendas.at(-1) as Agenda;
+  if (String(atual.dias) === String(nova.dias)) return agendas;
+  return [...agendas.filter((a) => a.desde < hoje), { desde: hoje, dias: nova.dias }];
+}
+
+/** Posições dos hábitos combinados para o dia. Os trimestres somam: o hábito novo entra e os antigos ficam. */
+export const habitosDoDia = (e: Estado, d: Dia): number[] =>
+  anoDe(d) === e.ano ? e.habitos.flatMap((h, i) => (h && combinado(h, d) ? [i] : [])) : [];
+
+export const marcaDe = (e: Estado, d: Dia, i: number): Marca | undefined => e.marcas[d]?.[i];
+
+/** Marca o dia; repetir a mesma marca desfaz. */
+export function marcar(e: Estado, d: Dia, i: number, marca: Marca): Estado {
+  const doDia = { ...e.marcas[d] };
+  if (doDia[i] === marca) delete doDia[i];
+  else doDia[i] = marca;
+  const marcas = { ...e.marcas, [d]: doDia };
+  if (Object.keys(doDia).length === 0) delete marcas[d];
+  return { ...e, marcas };
+}
+
+/**
+ * Corrente: dias combinados seguidos com alguma marca. O mínimo viável mantém a corrente, dia de
+ * descanso não conta nem quebra, e hoje ainda em aberto não quebra.
+ */
+export function corrente(e: Estado, i: number, hoje: Dia): number {
+  const h = e.habitos[i];
+  if (!h) return 0;
+  let total = 0;
+  for (let d = limitarAoAno(hoje, e.ano); d >= inicioDo(h); d = somarDias(d, -1)) {
+    if (!combinado(h, d)) continue;
+    if (marcaDe(e, d, i)) total++;
+    else if (d !== hoje) break;
+  }
+  return total;
+}
+
+export type SituacaoDia = "livre" | "vazio" | "parcial" | "minimo" | "completo";
+
+export function situacaoDoDia(e: Estado, d: Dia): SituacaoDia {
+  const habitos = habitosDoDia(e, d);
+  if (habitos.length === 0) return "livre";
+  const marcas = habitos.map((i) => marcaDe(e, d, i));
+  const feitas = marcas.filter(Boolean).length;
+  if (feitas === 0) return "vazio";
+  if (feitas < habitos.length) return "parcial";
+  return marcas.every((m) => m === "completo") ? "completo" : "minimo";
+}
+
+export interface Resumo {
+  combinados: number;
+  completos: number;
+  minimos: number;
+  /** 0 a 100, ou null se ainda não havia nada combinado. */
+  constancia: number | null;
+  /** Quanto do Misogi foi registrado no período. */
+  avanco: number;
+}
+
+export function resumo(e: Estado, p: Periodo, hoje: Dia): Resumo {
+  const [inicio, fim] = limitesDo(p, e.ano);
+  let combinados = 0;
+  let completos = 0;
+  let minimos = 0;
+  for (const d of intervalo(inicio, fim < hoje ? fim : hoje)) {
+    for (const i of habitosDoDia(e, d)) {
+      const marca = marcaDe(e, d, i);
+      if (!marca && d === hoje) continue; // o dia de hoje ainda está em aberto
+      combinados++;
+      if (marca === "completo") completos++;
+      if (marca === "minimo") minimos++;
+    }
+  }
+  return {
+    combinados,
+    completos,
+    minimos,
+    constancia: combinados === 0 ? null : Math.round(((completos + minimos) / combinados) * 100),
+    avanco: somar(e.registros.filter((r) => r.dia >= inicio && r.dia <= fim)),
+  };
+}
+
+// ---------- misogi ----------
+
+const somar = (rs: Registro[]) => Math.round(rs.reduce((s, r) => s + r.valor, 0) * 100) / 100;
+
+export const totalMisogi = (e: Estado): number => somar(e.registros);
+export const fracaoMisogi = (e: Estado): number => Math.min(1, totalMisogi(e) / e.misogi.alvo);
+/** Onde o progresso estaria hoje num ritmo igual o ano inteiro. */
+export const fracaoDoAno = (e: Estado, hoje: Dia): number => diaDoAno(limitarAoAno(hoje, e.ano)) / diasNoAno(e.ano);
+
+// ---------- criação e leitura ----------
+
+export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Estado {
+  return {
+    versao: 1,
+    ano,
+    misogi: { ...misogi, concluidoEm: null },
+    registros: [],
+    habitos: [null, null, null, null],
+    marcas: {},
+    aventuras: [null, null, null, null, null, null],
+    metas: [],
+  };
+}
+
+export const trocar = <T>(lista: T[], i: number, valor: T): T[] => lista.map((x, j) => (j === i ? valor : x));
+
+type Obj = Record<string, unknown>;
+const obj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
+const txt = (x: unknown): x is string => typeof x === "string";
+const ehDia = (x: unknown): x is Dia =>
+  txt(x) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(utc(x)) && deUtc(utc(x)) === x;
+const diaOuNada = (x: unknown) => x === null || ehDia(x);
+const positivo = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x > 0;
+const lista = (x: unknown, ok: (i: unknown) => boolean, n?: number) =>
+  Array.isArray(x) && (n === undefined || x.length === n) && x.every(ok);
+
+const ehAgenda = (a: unknown) =>
+  obj(a) &&
+  ehDia(a.desde) &&
+  lista(a.dias, (d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) &&
+  (a.dias as number[]).length > 0;
+const ehHabito = (h: unknown) =>
+  obj(h) &&
+  txt(h.nome) &&
+  txt(h.meta) &&
+  txt(h.minimo) &&
+  lista(h.agendas, ehAgenda) &&
+  (h.agendas as Agenda[]).length > 0 &&
+  (h.agendas as Agenda[]).every((a, i, todas) => i === 0 || (todas[i - 1] as Agenda).desde < a.desde);
+const ehAventura = (a: unknown) => obj(a) && txt(a.titulo) && txt(a.nota) && diaOuNada(a.feitaEm);
+const ehRegistro = (r: unknown) => obj(r) && txt(r.id) && ehDia(r.dia) && positivo(r.valor);
+const ehMeta = (m: unknown) => obj(m) && txt(m.id) && txt(m.periodo) && txt(m.texto) && typeof m.feita === "boolean";
+const ehMarcas = (m: unknown) =>
+  obj(m) &&
+  Object.entries(m).every(
+    ([d, v]) =>
+      ehDia(d) &&
+      obj(v) &&
+      Object.entries(v).every(([i, x]) => /^[0-3]$/.test(i) && (x === "completo" || x === "minimo")),
+  );
+
+/** Aceita só um estado íntegro; qualquer outra coisa vira null, para nunca carregar dados quebrados. */
+export function lerEstado(x: unknown): Estado | null {
+  const ok =
+    obj(x) &&
+    x.versao === 1 &&
+    Number.isInteger(x.ano) &&
+    obj(x.misogi) &&
+    txt(x.misogi.titulo) &&
+    txt(x.misogi.motivo) &&
+    txt(x.misogi.unidade) &&
+    positivo(x.misogi.alvo) &&
+    diaOuNada(x.misogi.concluidoEm) &&
+    lista(x.registros, ehRegistro) &&
+    lista(x.habitos, (h) => h === null || ehHabito(h), 4) &&
+    ehMarcas(x.marcas) &&
+    lista(x.aventuras, (a) => a === null || ehAventura(a), 6) &&
+    lista(x.metas, ehMeta);
+  return ok ? (x as unknown as Estado) : null;
+}
+
+export function lerCopia(texto: string): Estado | null {
+  try {
+    return lerEstado(JSON.parse(texto));
+  } catch {
+    return null;
+  }
+}

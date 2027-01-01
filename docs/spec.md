@@ -1,0 +1,30 @@
+# Especificação
+
+## O que o app faz
+
+1. **Misogi:** um desafio por ano, com total e unidade (30 livros, 800 km, 10 etapas). Avanços são somados e comparados com o ritmo do ano.
+2. **Quatro hábitos:** um por trimestre. O hábito novo se soma aos anteriores. Cada um tem meta do dia, mínimo viável, dias da semana e data de início.
+3. **Mínimo viável:** mantém a corrente e aparece separado do completo em todas as visões.
+4. **Seis mini-aventuras:** uma por bimestre.
+5. **Metas** por mês, trimestre, semestre e ano, com o mapa de dias do período.
+
+## Critérios de sucesso
+
+Provados por `npm test`:
+
+- o mínimo viável mantém a corrente; um dia combinado sem marca quebra;
+- dia de descanso não conta nem quebra; hoje em aberto não quebra nem reduz a constância;
+- nenhum dia é cobrado antes do início do hábito nem fora do ano;
+- mês, trimestre, semestre e ano cobrem os 365 dias sem sobra nem falta;
+- dados ilegíveis geram erro, nunca um ano em branco;
+- a gravação termina sempre no estado mais novo.
+
+Provados no navegador, em tamanho de iPhone:
+
+- montar o ano, marcar o dia, recarregar e a marca continuar lá;
+- nenhuma tela passa da largura;
+- o app abre sem internet depois da primeira visita.
+
+## Fora desta versão
+
+Lembretes, widgets e sincronização entre aparelhos.
