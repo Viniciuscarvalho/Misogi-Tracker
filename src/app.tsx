@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { type Armazem, DadosIlegiveis, fila } from "./armazem";
 import { type Dia, diaLocal, type Estado } from "./dominio";
 import { Folhas, Restaurar } from "./folhas";
-import { Folha, Icone } from "./pecas";
+import { atualizar, reafirmar } from "./lembrete";
+import { Folha, Icone, Passagem } from "./pecas";
 import { Aventuras } from "./telas/aventuras";
 import { Hoje } from "./telas/hoje";
 import { Inicio } from "./telas/inicio";
 import { Metas } from "./telas/metas";
 import { TelaMisogi } from "./telas/misogi";
-import type { FolhaAberta } from "./telas/tipos";
+import type { Divisao, FolhaAberta } from "./telas/tipos";
 
 const ABAS = [
   ["hoje", "Hoje", Hoje],
@@ -37,6 +38,7 @@ export function App({ armazem }: { armazem: Armazem }) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [carga, setCarga] = useState<"lendo" | "pronto" | Error>("lendo");
   const [aba, setAba] = useState<(typeof ABAS)[number][0]>("hoje");
+  const [divisao, setDivisao] = useState<Divisao>("mes");
   const [folha, setFolha] = useState<FolhaAberta | null>(null);
   const [restaurando, setRestaurando] = useState(false);
   const [semSalvar, setSemSalvar] = useState(false);
@@ -51,6 +53,14 @@ export function App({ armazem }: { armazem: Armazem }) {
       (erro: Error) => setCarga(erro),
     );
   }, [armazem]);
+
+  useEffect(() => {
+    reafirmar().catch(() => {});
+  }, []);
+  // Sem internet, o recado do dia fica desatualizado até a próxima abertura, e isso basta.
+  useEffect(() => {
+    if (estado) atualizar(estado, hoje).catch(() => {});
+  }, [estado, hoje]);
 
   // Duas mudanças podem chegar antes da tela se redesenhar. Cada uma parte da mais nova, sem apagar a outra.
   const atual = useRef(estado);
@@ -103,6 +113,11 @@ export function App({ armazem }: { armazem: Armazem }) {
     );
 
   const Tela = ABAS.find(([id]) => id === aba)?.[2] ?? Hoje;
+  const ir = (para: typeof aba, d: Divisao = "mes") => {
+    setDivisao(d);
+    setAba(para);
+    scrollTo(0, 0);
+  };
   return (
     <>
       {semSalvar && (
@@ -110,18 +125,19 @@ export function App({ armazem }: { armazem: Armazem }) {
           Não consegui salvar. Toque para tentar de novo.
         </button>
       )}
-      <Tela estado={estado} hoje={hoje} mudar={mudar} abrir={setFolha} />
+      <Passagem ordem={ABAS.findIndex(([id]) => id === aba)}>
+        <Tela
+          estado={estado}
+          hoje={hoje}
+          mudar={mudar}
+          abrir={setFolha}
+          divisao={divisao}
+          verMetas={(d) => ir("metas", d)}
+        />
+      </Passagem>
       <nav class="abas" aria-label="Seções">
         {ABAS.map(([id, nome]) => (
-          <button
-            type="button"
-            key={id}
-            aria-current={aba === id ? "page" : undefined}
-            onClick={() => {
-              setAba(id);
-              scrollTo(0, 0);
-            }}
-          >
+          <button type="button" key={id} aria-current={aba === id ? "page" : undefined} onClick={() => ir(id)}>
             <Icone nome={id} />
             {nome}
           </button>

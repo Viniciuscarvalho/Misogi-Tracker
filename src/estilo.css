@@ -28,6 +28,7 @@
   --cinza: #5f5e58;
   --risco: #d3cfc5;
   --lado: 20px;
+  --chegar: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
 }
 * {
@@ -82,8 +83,19 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
+/* Movimento: o aperto responde na hora e a volta é mais lenta. O que muda de estado faz a passagem. */
+button {
+  transition:
+    transform 0.2s var(--chegar),
+    opacity 0.2s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
 button:active:not(:disabled) {
-  opacity: 0.7;
+  transform: scale(0.96);
+  opacity: 0.75;
+  transition-duration: 0.06s;
 }
 :focus-visible {
   outline: 3px solid var(--verde);
@@ -278,7 +290,7 @@ h2 {
 }
 .cena {
   position: relative;
-  height: 344px;
+  height: 240px;
   margin: 0 calc(-1 * var(--lado));
   padding: 0 var(--lado);
   border-bottom: 4px solid var(--tinta);
@@ -293,17 +305,17 @@ h2 {
   color: var(--verde);
   line-height: 0.86;
   letter-spacing: -0.04em;
-  margin: 8px 0 0 -0.05em;
+  margin: 20px 0 0 -0.05em;
   white-space: nowrap;
 }
 .cena .n1 {
-  font-size: 250px;
+  font-size: 172px;
 }
 .cena .n2 {
-  font-size: 190px;
+  font-size: 138px;
 }
 .cena .n3 {
-  font-size: 146px;
+  font-size: 104px;
 }
 .elenco {
   position: absolute;
@@ -312,15 +324,15 @@ h2 {
 }
 .elenco.e0,
 .elenco.e1 {
-  width: 190px;
-  right: 14px;
+  width: 138px;
+  right: 20px;
 }
 .elenco.e2 {
-  width: 252px;
-  right: 8px;
+  width: 190px;
+  right: 10px;
 }
 .elenco.e3 {
-  width: 340px;
+  width: 240px;
   right: 4px;
 }
 .elenco.e4 {
@@ -412,6 +424,142 @@ h2 {
 .recado p {
   margin: 8px 0 16px;
 }
+/* uma área por minuto, em uma faixa branca */
+.banner {
+  margin: 0 calc(-1 * var(--lado));
+  padding: 20px var(--lado) 4px;
+  background: var(--branco);
+  border-top: 2px solid var(--tinta);
+}
+.banner-vez {
+  display: grid;
+  grid-template-columns: 1fr 124px;
+  gap: 16px;
+  align-items: end;
+}
+.banner-texto {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.banner-texto > p:not(.banner-acao) {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.banner-acao {
+  margin-top: auto;
+  text-align: left;
+  line-height: 1.3;
+}
+.banner-acao span {
+  display: block;
+  font-size: 15px;
+  color: var(--cinza);
+}
+.banner-acao b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+button.banner-acao b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.banner-janela {
+  position: relative;
+  height: 148px;
+  margin: 0 calc(-1 * var(--lado));
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.banner-vez {
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--lado);
+  visibility: hidden;
+  transform: translateX(calc(var(--lugar) + var(--dedo, 0px)));
+  transition: transform 0.42s var(--chegar);
+}
+.banner-vez.em-cena,
+.arrastando .vizinha {
+  visibility: visible;
+}
+.arrastando .banner-vez {
+  transition: none;
+}
+.obra {
+  display: block;
+  width: 124px;
+  overflow: visible;
+  stroke: var(--tinta);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.obra .vaga {
+  fill: none;
+  stroke: var(--risco);
+}
+.obra .verde {
+  fill: var(--verde);
+}
+.obra .tinta {
+  fill: var(--tinta);
+}
+.obra .branco {
+  fill: var(--branco);
+}
+.obra .verde,
+.obra .tinta {
+  stroke: var(--tinta);
+}
+.obra .chao {
+  stroke-width: 4;
+}
+.nova-peca {
+  animation: encaixar 0.5s var(--chegar) 0.3s backwards;
+}
+@keyframes encaixar {
+  from {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+.banner-partes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.banner-partes button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.banner-partes button > i {
+  display: block;
+  width: 100%;
+  height: 4px;
+  background: var(--risco);
+  overflow: hidden;
+}
+.banner-partes [aria-current] > i {
+  background: #a9a59b;
+}
+.banner-partes i i {
+  display: block;
+  height: 100%;
+  background: var(--tinta);
+  transform-origin: left;
+  animation: minuto 60s linear;
+}
+@keyframes minuto {
+  from {
+    transform: scaleX(0);
+  }
+}
 .faixa-verde {
   margin: 0 calc(-1 * var(--lado));
   padding: 26px var(--lado);
@@ -472,6 +620,42 @@ h2 {
   margin-top: 10px;
 }
 
+/* lembrete diário */
+.recado-do-dia {
+  margin-top: 10px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.convite {
+  padding: 24px 0;
+  border-bottom: 2px solid var(--tinta);
+}
+.convite p {
+  margin: 8px 0 14px;
+}
+.convite div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.convite .texto {
+  flex: none;
+}
+.previa {
+  padding: 14px 16px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+}
+.previa b,
+.previa span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.principal:disabled {
+  opacity: 0.55;
+}
+
 /* check diário do misogi */
 .check {
   display: flex;
@@ -494,6 +678,22 @@ h2 {
   height: 32px;
   border: 2px solid currentColor;
   border-radius: 6px;
+}
+/* O visto é riscado à mão, da esquerda para a direita. */
+.caixa {
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.caixa .icone {
+  stroke-dasharray: 25;
+  stroke-dashoffset: 25;
+  opacity: 0;
+  transition: stroke-dashoffset 0.28s var(--chegar);
+}
+.check[aria-pressed="true"] .icone {
+  stroke-dashoffset: 0;
+  opacity: 1;
 }
 .check[aria-pressed="true"] {
   background: #fff;
@@ -577,6 +777,51 @@ h2 {
   border-bottom: 4px solid var(--tinta);
   overflow: hidden;
 }
+.nota-turma {
+  margin-bottom: 20px;
+}
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 1px 7px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.45;
+}
+.etiqueta .icone {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.etiqueta.do-misogi {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+.campo-verde .etiqueta.do-misogi {
+  background: #fff;
+  border-color: #fff;
+  color: var(--verde);
+}
+.etiqueta.sem-area {
+  border-style: dashed;
+  text-align: center;
+}
+.habitos .etiqueta,
+.escolher-area {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.escolher-area {
+  min-height: 44px;
+  margin-bottom: -6px;
+}
 .fila b {
   margin-top: 8px;
 }
@@ -584,7 +829,7 @@ h2 {
 /* metas */
 .segmentos {
   display: grid;
-  grid-template-columns: 0.8fr 1.2fr 1.2fr 0.8fr;
+  grid-template-columns: 0.7fr 0.7fr 1.3fr 1.3fr 0.7fr;
   border: 2px solid var(--tinta);
   border-radius: 10px;
   overflow: hidden;
@@ -645,6 +890,11 @@ h2 {
   fill: var(--branco);
   stroke: var(--tinta);
   stroke-width: 1.5;
+}
+.pedra {
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
 }
 .pedra.cheia {
   fill: var(--verde);
@@ -747,18 +997,32 @@ h2 {
   margin: 0;
   border: 2px solid var(--tinta);
   border-radius: 6px;
-  background: var(--branco);
+  background:
+    var(--branco)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5L10 17.5L19 7'/%3E%3C/svg%3E")
+    center / 0 no-repeat;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    background-size 0.22s var(--chegar);
 }
 .lista :checked {
   border-color: var(--verde);
-  background:
-    var(--verde)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5L10 17.5L19 7'/%3E%3C/svg%3E")
-    center / 20px no-repeat;
+  background-color: var(--verde);
+  background-size: 20px;
+}
+.lista [type="checkbox"] + span {
+  text-decoration: line-through transparent;
+  transition:
+    color 0.2s,
+    text-decoration-color 0.2s;
+}
+.lista [type="checkbox"]:active {
+  transform: scale(0.88);
 }
 .lista :checked + span {
   color: var(--cinza);
-  text-decoration: line-through;
+  text-decoration-color: currentColor;
 }
 .apagar {
   width: 44px;
@@ -812,6 +1076,58 @@ h2 {
 .metas-do-mes {
   padding-top: 24px;
   border-top: 2px solid var(--tinta);
+}
+.metas-de-hoje {
+  padding: 24px 0;
+  border-bottom: 2px solid var(--tinta);
+}
+.metas-de-hoje .lista li:last-child {
+  border-bottom: 0;
+}
+.por-periodo {
+  margin-top: 18px;
+}
+.por-periodo h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+.por-periodo h3 span {
+  color: var(--cinza);
+}
+.por-periodo .lista {
+  margin-top: 8px;
+}
+.repetir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: -12px;
+  font-size: 15px;
+}
+/* Em Hoje, as opções só aparecem ao escrever. */
+.metas-de-hoje .nova-meta:not(:focus-within):has(input:placeholder-shown) :is(.areas, .repetir) {
+  display: none;
+}
+.metas-de-hoje .nova-meta {
+  padding-bottom: 0;
+}
+.repetir i {
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--branco);
+}
+.repetir[aria-pressed="true"] i {
+  background: var(--verde);
+  box-shadow: inset 0 0 0 4px var(--branco);
 }
 .nova-meta {
   flex: 1;
@@ -888,9 +1204,16 @@ h2 {
 .campo-verde .checks .cheia {
   fill: #fff;
 }
-.maior :checked + span {
-  color: inherit;
-  text-decoration: none;
+.avancei {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 0 -12px 38px;
+  font-size: 15px;
+}
+.avancei svg {
+  width: 22px;
 }
 .livre.antes {
   padding: 8px 0 12px;
@@ -1091,14 +1414,33 @@ form {
   background: var(--papel);
   color: var(--tinta);
   overscroll-behavior: contain;
-  animation: subir 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: subir 0.32s var(--chegar);
+}
+.folha.saindo {
+  animation: descer 0.18s ease-in forwards;
+}
+.folha::backdrop {
+  animation: surgir 0.2s;
+}
+.folha.saindo::backdrop {
+  animation: surgir 0.18s reverse forwards;
+}
+@keyframes descer {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
 }
 .folha::backdrop {
   background: rgb(26 26 26 / 0.55);
 }
 @keyframes subir {
   from {
-    transform: translateY(40%);
+    transform: translateY(100%);
   }
 }
 .folha-corpo {
@@ -1159,8 +1501,51 @@ body:has(dialog[open]) {
   font-weight: 900;
 }
 
+.passagem {
+  overflow-x: clip;
+}
+.tela .passagem {
+  margin: 0 calc(-1 * var(--lado));
+  padding: 0 var(--lado);
+}
+.tela .passo {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.indo {
+  --de: 28px;
+  animation: passar 0.26s var(--chegar);
+}
+.voltando {
+  --de: -28px;
+  animation: passar 0.26s var(--chegar);
+}
+@keyframes passar {
+  from {
+    transform: translateX(var(--de));
+    opacity: 0;
+  }
+}
+
+/* Menos movimento: nada anda nem cai, mas cor e opacidade ainda confirmam cada ação. */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
+  }
+  button:active:not(:disabled) {
+    transform: none;
+  }
+  .banner-vez {
+    transition: none;
+  }
+  .indo,
+  .voltando,
+  .folha,
+  .nova-peca {
+    animation: surgir 0.2s !important;
+  }
+  .folha.saindo {
+    animation: surgir 0.12s reverse forwards !important;
   }
 }

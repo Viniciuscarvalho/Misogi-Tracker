@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { BannerDasAreas } from "../banner";
 import { Pedra } from "../caminho";
 import {
   anoDe,
@@ -8,23 +9,27 @@ import {
   diaDaSemana,
   diaDoAno,
   diasNoAno,
+  fezMisogi,
   habitosDoDia,
   marcaDe,
   marcar,
-  mesDe,
-  metasDoMes,
+  marcarMisogi,
   seteDias,
   situacaoDoDia,
+  somarDias,
   totalMisogi,
   trimestreDe,
 } from "../dominio";
-import { CheckDoMes } from "../metas";
+import { recadoDoDia } from "../encorajar";
+import { guardarLembrete, HORA_PADRAO, lerLembrete } from "../lembrete";
+import { MetasDoDia, MetasPorPeriodo } from "../metas";
+import { EtiquetaDaArea } from "../pecas";
 import { Desenho, Personagem, Turma } from "../personagens";
-import { bimestre, contar, diaCurto, diaLongo, nomeDoMes, numero, SEMANA } from "../textos";
+import { bimestre, contar, diaCurto, diaLongo, numero, SEMANA } from "../textos";
 import { CheckMisogi } from "./misogi";
 import type { TelaProps } from "./tipos";
 
-export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
+export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
   const [escolhido, setEscolhido] = useState<Dia | null>(null);
   const dia = escolhido ?? hoje;
   // Ao virar o dia ou voltar para o app, a tela volta para hoje: marcar pensando em hoje não pode mexer em ontem.
@@ -39,7 +44,9 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
   const bi = bimestreDe(hoje) - 1;
   const aventura = estado.aventuras[bi];
   const faltaHabito = !estado.habitos[tri] && anoDe(hoje) === estado.ano;
-  const doMes = anoDe(hoje) === estado.ano ? metasDoMes(estado, mesDe(hoje)) : [];
+  const ontem = somarDias(hoje, -1);
+  const [dispensou, setDispensou] = useState(false);
+  const convidar = !dispensou && anoDe(hoje) === estado.ano && !lerLembrete();
   const numeroDoDia = String(diaDoAno(dia));
   return (
     <main class="tela tela-hoje">
@@ -84,13 +91,54 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         })}
       </nav>
 
+      {anoDe(hoje) === estado.ano && <BannerDasAreas estado={estado} hoje={hoje} verMetas={verMetas} />}
+
       <section class="faixa-verde">
         <h2>{estado.misogi.titulo}</h2>
-        {anoDe(dia) === estado.ano && <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />}
+        {anoDe(dia) === estado.ano && (
+          <>
+            <p class="recado-do-dia">{recadoDoDia(estado, dia).corpo}</p>
+            <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
+          </>
+        )}
+        {dia === hoje && anoDe(ontem) === estado.ano && !fezMisogi(estado, ontem) && (
+          <button type="button" class="texto" onClick={() => mudar((e) => marcarMisogi(e, ontem))}>
+            Fez ontem também? Marcar ontem
+          </button>
+        )}
         <button type="button" class="texto" onClick={() => abrir({ tipo: "registro" })}>
           Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
         </button>
       </section>
+
+      {convidar && (
+        <section class="convite">
+          <h2>Quer um toque por dia?</h2>
+          <p>Às {HORA_PADRAO}, ou na hora que você escolher. Só nos dias em que ainda houver algo em aberto.</p>
+          <div>
+            <button type="button" class="principal" onClick={() => abrir({ tipo: "lembrete" })}>
+              Ver o lembrete
+            </button>
+            <button
+              type="button"
+              class="texto"
+              onClick={() => {
+                guardarLembrete({ id: crypto.randomUUID(), hora: HORA_PADRAO, situacao: "dispensado" });
+                setDispensou(true);
+              }}
+            >
+              Agora não
+            </button>
+          </div>
+        </section>
+      )}
+
+      {anoDe(dia) === estado.ano && (
+        <section class="metas-de-hoje">
+          <h2>{dia === hoje ? "Metas de hoje" : `Metas de ${diaCurto(dia)}`}</h2>
+          <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
+        </section>
+      )}
 
       <section aria-label="Hábitos do dia" class="habitos">
         {habitos.map((i) => {
@@ -102,6 +150,13 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
             <article key={i}>
               <h2>{h.nome}</h2>
               <p>{dias > 0 ? `${contar(dias, "dia seguido", "dias seguidos")}` : "comece a corrente"}</p>
+              {h.area ? (
+                <EtiquetaDaArea area={h.area} />
+              ) : (
+                <button type="button" class="escolher-area" onClick={() => abrir({ tipo: "habito", i })}>
+                  <EtiquetaDaArea area={null} />
+                </button>
+              )}
               <div class="marcas">
                 <button
                   type="button"
@@ -147,10 +202,10 @@ export function Hoje({ estado, mudar, hoje, abrir }: TelaProps) {
         )}
       </section>
 
-      {doMes.length > 0 && (
+      {anoDe(dia) === estado.ano && (
         <section class="metas-do-mes">
-          <h2>Check de {nomeDoMes(mesDe(hoje))}</h2>
-          <CheckDoMes metas={doMes} mes={mesDe(hoje)} mudar={mudar} />
+          <h2>Metas por período</h2>
+          <MetasPorPeriodo estado={estado} dia={dia} mudar={mudar} verMetas={verMetas} />
         </section>
       )}
 

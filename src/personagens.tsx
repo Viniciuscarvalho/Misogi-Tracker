@@ -73,7 +73,8 @@ const TURMA: [Corpo, Corpo, Corpo, Corpo] = [
       </>
     ),
     peito: (
-      <path d="M162 282Q181 288 200 282M167 296H195M172 286V316M190 286V316" {...linhaDe(VERDE)} stroke-width="5" />
+      // Um sol, e não o portal: o portal é só do que pertence ao misogi.
+      <circle cx="181" cy="296" r="13" fill={VERDE} />
     ),
   },
   // trimestre 2: o chapéu de quem foi explorar

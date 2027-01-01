@@ -4,7 +4,7 @@
   "areas": [
     {
       "nome": "app",
-      "caminhos": "^(src|test|public)/|^[^/]+\\.(json|ts|html)$",
+      "caminhos": "^(src|servidor|publicar|test|public)/|^[^/]+\\.(json|ts|html)$",
       "preparar": "[ -d node_modules ] || npm ci --silent --no-audit --no-fund",
       "rapido": [
         "npm run lint --silent",

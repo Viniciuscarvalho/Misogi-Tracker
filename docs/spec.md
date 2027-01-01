@@ -3,10 +3,14 @@
 ## O que o app faz
 
 1. **Misogi:** um desafio por ano, com total e unidade (30 livros, 800 km, 10 etapas). Avanços são somados e comparados com o ritmo do ano. Além disso, um check por dia, separado dos hábitos, com o ano inteiro em 365 riscos.
-2. **Quatro hábitos:** um por trimestre. O hábito novo se soma aos anteriores. Cada um tem meta do dia, mínimo viável, dias da semana e data de início.
+2. **Quatro hábitos:** um por trimestre. O hábito novo se soma aos anteriores. Cada um tem meta do dia, mínimo viável, dias da semana, data de início e uma área: misogi ou outra. Marcar um hábito do misogi, mesmo no mínimo, marca também o dia dele. Nas outras áreas, conta só na obra da área.
 3. **Mínimo viável:** mantém a corrente e aparece separado do completo em todas as visões.
 4. **Seis mini-aventuras:** uma por bimestre.
-5. **Metas** por mês, trimestre, semestre e ano, com o mapa de dias do período. São livres, sem precisar de ligação com o misogi, e ficam guardadas ao sair do campo. Cada uma pode ter uma área: misogi, profissional, pessoal, saúde ou financeiro. Metas de trimestre, semestre e ano recebem um check por mês, e cada área mostra os meses lado a lado. Uma meta não é cobrada antes de ser escrita nem depois de concluída.
+5. **Metas** por mês, trimestre, semestre e ano, com o mapa de dias do período. São livres, sem precisar de ligação com o misogi, e ficam guardadas ao sair do campo. Cada uma pode ter uma área: misogi, profissional, pessoal, saúde ou financeiro. Metas de trimestre, semestre e ano recebem um check por mês, e cada área mostra os meses lado a lado. Cada meta aparece só no seu período, sem se misturar com as dos outros. Uma meta não é cobrada antes de ser escrita nem depois de concluída.
+
+6. **Lembrete diário:** opcional, no horário escolhido, só se algo do dia estiver em aberto (misogi, hábitos, metas do dia e, no último dia de um período, as metas dele), no máximo um por dia. O texto nomeia o que falta e é montado no aparelho. Os textos encorajam, mudam a cada dia e nunca cobram. A opção fica sempre à vista em Misogi e diz o que falta quando não pode ser ligada.
+7. **Banner das áreas:** em Hoje, uma área por minuto. Cada marca vale uma peça da obra daquela área (12 peças por obra), e o banner diz onde atuar em seguida.
+8. **Versão nova:** o app procura ao voltar para a frente e troca sozinho, sem interromper quem escreve.
 
 ## Critérios de sucesso
 
@@ -28,4 +32,4 @@ Provados no navegador, em tamanho de iPhone:
 
 ## Fora desta versão
 
-Lembretes, widgets e sincronização entre aparelhos.
+Widgets e sincronização entre aparelhos.

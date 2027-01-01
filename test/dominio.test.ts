@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chavePeriodo,
+  checarDoDia,
   checarMeta,
   corrente,
   correnteMisogi,
@@ -18,24 +19,30 @@ import {
   marcar,
   marcarMisogi,
   mesesDo,
+  metasDe,
+  metasDoDia,
   metasDoMes,
-  metasQuePassamPor,
   mudarAgenda,
   novoEstado,
+  pecasDaArea,
   periodoDe,
   porArea,
+  proximaDaArea,
   quantosPeriodos,
   resumo,
   seteDias,
   situacaoDaArea,
   situacaoDoDia,
+  tirarDoDia,
   trocar,
 } from "../src/dominio";
+import { pecasNaObra } from "../src/obras";
 import { lerNumero } from "../src/textos";
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
 const habito = (desde: string, dias = TODOS): Habito => ({
   nome: "ler",
+  area: null,
   meta: "45 min",
   minimo: "2 páginas",
   agendas: [{ desde, dias }],
@@ -248,13 +255,12 @@ describe("metas por área", () => {
     ...base(),
     metas: [meta("a", "mes-4", "saude"), meta("b", "trimestre-2", "misogi"), meta("c", "mes-1"), meta("d", "ano-1")],
   };
-  const ids = (tipo: "mes" | "trimestre" | "semestre" | "ano", n: number) =>
-    metasQuePassamPor(e, { tipo, n }).map((m) => m.id);
-  it("mostra as metas que passam pelo período, maiores ou menores", () => {
-    expect(ids("mes", 4)).toEqual(["a", "b", "d"]);
-    expect(ids("trimestre", 1)).toEqual(["c", "d"]);
-    expect(ids("semestre", 2)).toEqual(["d"]);
-    expect(ids("ano", 1)).toEqual(["a", "b", "c", "d"]);
+  const ids = (tipo: "mes" | "trimestre" | "semestre" | "ano", n: number) => metasDe(e, { tipo, n }).map((m) => m.id);
+  it("cada meta aparece só no período para o qual foi escrita", () => {
+    expect(ids("mes", 4)).toEqual(["a"]);
+    expect(ids("trimestre", 2)).toEqual(["b"]);
+    expect(ids("trimestre", 1)).toEqual([]);
+    expect(ids("ano", 1)).toEqual(["d"]);
   });
   it("dá um check por mês à meta maior, sem concluir a meta, e repetir desfaz", () => {
     const d = (x: Estado) => x.metas.find((m) => m.id === "d");
@@ -286,4 +292,74 @@ describe("metas por área", () => {
     expect(lerEstado({ ...base(), metas: [antiga] })?.metas).toEqual([{ ...antiga, area: null, meses: [], desde: 1 }]);
     expect(lerEstado({ ...base(), metas: [{ ...antiga, area: "outra" }] })).toBeNull();
   });
+});
+
+it("meta do dia vale só para ele; a repetida segue até ser parada, sem perder o que foi feito", () => {
+  const e0 = novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" });
+  const comum = { area: null, desde: "2027-01-05", feitas: [] };
+  let e: Estado = {
+    ...e0,
+    doDia: [
+      { ...comum, id: "so", texto: "Só hoje", ate: "2027-01-05" },
+      { ...comum, id: "todo", texto: "Todo dia", ate: null },
+    ],
+  };
+  const ids = (d: string) => metasDoDia(e, d).map((m) => m.id);
+  expect([ids("2027-01-04"), ids("2027-01-05"), ids("2027-02-01")]).toEqual([[], ["so", "todo"], ["todo"]]);
+  e = checarDoDia(checarDoDia(e, "todo", "2027-01-05"), "todo", "2027-01-07");
+  e = tirarDoDia(e, "todo", "2027-01-07");
+  expect([ids("2027-01-06"), ids("2027-01-07")]).toEqual([["todo"], []]);
+  expect(e.doDia[1]?.feitas).toEqual(["2027-01-05"]);
+  e = tirarDoDia(e, "so", "2027-01-05");
+  expect(e.doDia).toHaveLength(1);
+  expect(lerEstado(JSON.parse(JSON.stringify(e)))).toEqual(e);
+});
+it("dados gravados antes das metas do dia continuam abrindo", () => {
+  const { doDia: _, ...antigo } = novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" });
+  expect(lerEstado(antigo)?.doDia).toEqual([]);
+});
+
+it("cada marca vale uma peça na obra da área, e o misogi conta o dia uma vez só", () => {
+  const m = (id: string, area: "misogi" | "saude", periodo: string, x = {}) => ({
+    ...{ id, area, periodo, texto: id, feita: false, meses: [], desde: 1 },
+    ...x,
+  });
+  const d = (id: string, area: "misogi" | "saude", feitas: string[]) => ({
+    ...{ id, area, texto: id, desde: "2027-01-01", ate: null, feitas },
+  });
+  const e: Estado = {
+    ...novoEstado(2027, { titulo: "x", motivo: "", alvo: 1, unidade: "x" }),
+    diasMisogi: ["2027-01-01"],
+    metas: [m("ano", "saude", "ano-1", { meses: [1, 2] }), m("mês", "saude", "mes-3", { feita: true })],
+    doDia: [d("ler", "misogi", ["2027-01-01"]), d("andar", "saude", ["2027-03-01"])],
+  };
+  expect([pecasDaArea(e, "misogi"), pecasDaArea(e, "saude"), pecasDaArea(e, "pessoal")]).toEqual([1, 4, 0]);
+  // Primeiro o dia, depois a meta maior ainda sem avanço no mês.
+  expect(proximaDaArea(e, "saude", "2027-03-02")).toMatchObject({ texto: "andar", onde: "dia" });
+  expect(proximaDaArea(e, "saude", "2027-03-01")).toMatchObject({ texto: "ano", onde: "ano" });
+  expect(proximaDaArea(checarMeta(e, "ano", 3), "saude", "2027-03-01")).toBeNull();
+});
+it("a obra fica inteira ao fechar 12 peças e recomeça na marca seguinte", () => {
+  expect([0, 1, 12, 13, 24].map(pecasNaObra)).toEqual([0, 1, 12, 1, 12]);
+});
+
+it("o hábito de uma área conta na obra dela; o do misogi marca o dia, até no mínimo", () => {
+  const com = (area: "misogi" | "pessoal"): Estado => ({
+    ...base(),
+    habitos: [{ ...habito("2027-01-01"), area }, null, null, null],
+  });
+  const pessoal = marcar(com("pessoal"), "2027-01-02", 0, "completo");
+  expect([pecasDaArea(pessoal, "pessoal"), pessoal.diasMisogi.length]).toEqual([1, 0]);
+  expect(proximaDaArea(pessoal, "pessoal", "2027-01-02")).toBeNull();
+  expect(proximaDaArea(pessoal, "pessoal", "2027-01-03")).toMatchObject({ texto: "ler", onde: null });
+  const misogi = marcar(com("misogi"), "2027-01-02", 0, "minimo");
+  expect([pecasDaArea(misogi, "misogi"), misogi.diasMisogi]).toEqual([1, ["2027-01-02"]]);
+  // Trocar de mínimo para completo não desmarca o dia; desfazer também não.
+  expect(marcar(misogi, "2027-01-02", 0, "completo").diasMisogi).toEqual(["2027-01-02"]);
+  expect(marcar(misogi, "2027-01-02", 0, "minimo").diasMisogi).toEqual(["2027-01-02"]);
+});
+it("um hábito gravado antes das áreas abre sem perder nada e fica por escolher", () => {
+  const { area: _, ...antigo } = habito("2027-01-01");
+  const e = { ...base(), habitos: [antigo, null, null, null], marcas: { "2027-01-01": { 0: "completo" } } };
+  expect(lerEstado(e)).toMatchObject({ habitos: [{ ...antigo, area: null }, null, null, null], marcas: e.marcas });
 });

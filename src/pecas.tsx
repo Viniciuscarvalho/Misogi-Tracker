@@ -1,5 +1,7 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useId, useRef } from "preact/hooks";
+import { useEffect, useId, useRef, useState } from "preact/hooks";
+import type { Area } from "./dominio";
+import { NOME_DA_AREA } from "./textos";
 
 export function Folha({
   titulo,
@@ -12,22 +14,27 @@ export function Folha({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [saindo, setSaindo] = useState(false);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  const sair = () => {
+    setSaindo(true);
+    setTimeout(() => ref.current?.close(), 180);
+  };
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: o Esc já fecha o dialog; o clique é só para o fundo
     <dialog
       ref={ref}
-      class="folha"
+      class={saindo ? "folha saindo" : "folha"}
       aria-labelledby={id}
       onClose={fechar}
-      onClick={(e) => e.target === ref.current && ref.current?.close()}
+      onClick={(e) => e.target === ref.current && sair()}
     >
       <div class="folha-corpo">
         <div class="folha-topo">
           <h2 id={id}>{titulo}</h2>
-          <button type="button" class="redondo" aria-label="Fechar" onClick={() => ref.current?.close()}>
+          <button type="button" class="redondo" aria-label="Fechar" onClick={sair}>
             <Icone nome="x" />
           </button>
         </div>
@@ -45,7 +52,7 @@ interface CampoProps {
   linhas?: number;
   placeholder?: string;
   inputMode?: "decimal";
-  type?: "date";
+  type?: "date" | "time";
   min?: string;
   max?: string;
   maxLength?: number;
@@ -97,4 +104,29 @@ export const Icone = ({ nome }: { nome: keyof typeof ICONES }) => (
   <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
     {ICONES[nome]}
   </svg>
+);
+
+/** Troca o conteúdo mostrando para que lado se andou. Na primeira vez, nada se move. */
+export function Passagem({ ordem, children }: { ordem: number; children: ComponentChildren }) {
+  const antes = useRef(ordem);
+  const sentido = useRef("");
+  if (ordem !== antes.current) {
+    sentido.current = ordem > antes.current ? "indo" : "voltando";
+    antes.current = ordem;
+  }
+  return (
+    <div class="passagem">
+      <div key={ordem} class={`passo ${sentido.current}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A que um hábito pertence. O misogi vem cheio, com o portal; as outras áreas, só no contorno. */
+export const EtiquetaDaArea = ({ area }: { area: Area | null }) => (
+  <span class={`etiqueta ${area === "misogi" ? "do-misogi" : ""} ${area ? "" : "sem-area"}`}>
+    {area === "misogi" && <Icone nome="misogi" />}
+    {area ? NOME_DA_AREA[area] : "Escolher a área"}
+  </span>
 );

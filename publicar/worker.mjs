@@ -1,4 +1,4 @@
-// Embute o `dist/` num único Worker. Dispensa o envio separado de arquivos,
+// Embute o `dist/` num módulo, que o Worker em `servidor/` entrega. Dispensa o envio separado de arquivos,
 // que não funciona quando a credencial do Cloudflare é injetada por um proxy.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -39,19 +39,5 @@ for (const item of readdirSync("dist", { recursive: true, withFileTypes: true })
 }
 
 mkdirSync("build/worker", { recursive: true });
-writeFileSync(
-  "build/worker/index.js",
-  `const arquivos = ${JSON.stringify(arquivos)};
-export default {
-  async fetch(pedido) {
-    if (pedido.method !== "GET" && pedido.method !== "HEAD") return new Response(null, { status: 405 });
-    const { pathname } = new URL(pedido.url);
-    const arquivo = Object.hasOwn(arquivos, pathname) ? arquivos[pathname] : pathname === "/" && arquivos["/index.html"];
-    if (!arquivo) return new Response("Não encontrado", { status: 404 });
-    const corpo = pedido.method === "HEAD" ? null : Uint8Array.from(atob(arquivo.corpo), (c) => c.charCodeAt(0));
-    return new Response(corpo, { headers: arquivo.cabecalhos });
-  },
-};
-`,
-);
-console.log(`${Object.keys(arquivos).length} arquivos em build/worker/index.js`);
+writeFileSync("build/worker/arquivos.js", `export default ${JSON.stringify(arquivos)};\n`);
+console.log(`${Object.keys(arquivos).length} arquivos em build/worker/arquivos.js`);

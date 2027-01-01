@@ -16,8 +16,9 @@ import {
   totalMisogi,
   trimestreDe,
 } from "../dominio";
+import { lerLembrete } from "../lembrete";
 import { MetasDoMisogi } from "../metas";
-import { Icone } from "../pecas";
+import { EtiquetaDaArea, Icone } from "../pecas";
 import { Personagem } from "../personagens";
 import { contar, diaCurto, mesCurto, numero, SEMANA } from "../textos";
 import type { TelaProps } from "./tipos";
@@ -74,7 +75,9 @@ export function CheckMisogi({ estado, dia, hoje, mudar }: Pick<TelaProps, "estad
   return (
     <>
       <button type="button" class="check" aria-pressed={feito} onClick={() => mudar((e) => marcarMisogi(e, dia))}>
-        <span class="caixa">{feito && <Icone nome="hoje" />}</span>
+        <span class="caixa">
+          <Icone nome="hoje" />
+        </span>
         {feito ? `Feito ${quando}` : `Atuei no misogi ${quando}`}
       </button>
       <p class="placar">
@@ -110,6 +113,7 @@ function AnoEmRiscos({ estado, hoje }: { estado: Estado; hoje: Dia }) {
 
 export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
   const { misogi } = estado;
+  const lembrete = lerLembrete();
   const atual = trimestreDe(hoje) - 1;
   const ligadas = estado.metas.filter((m) => m.area === "misogi");
   const registros = [...estado.registros].sort((a, b) => b.dia.localeCompare(a.dia));
@@ -122,6 +126,9 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
       {anoDe(hoje) === estado.ano && (
         <section>
           <CheckMisogi estado={estado} dia={hoje} hoje={hoje} mudar={mudar} />
+          <button type="button" class="texto" onClick={() => abrir({ tipo: "lembrete" })}>
+            Lembrete diário: {lembrete?.situacao === "ligado" ? `às ${lembrete.hora}` : "desligado"}
+          </button>
         </section>
       )}
       <section>
@@ -159,6 +166,7 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
 
       <section>
         <h2>A turma do ano</h2>
+        <p class="nota-turma">Seus hábitos, um por trimestre. A etiqueta diz se ele é do misogi ou de outra área.</p>
         <div class="fila">
           {estado.habitos.map((h, i) => (
             <button type="button" key={i} onClick={() => abrir({ tipo: "habito", i })}>
@@ -167,6 +175,7 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
               <span>
                 {mesCurto(i * 3 + 1)} a {mesCurto(i * 3 + 3)}
               </span>
+              {h && <EtiquetaDaArea area={h.area} />}
             </button>
           ))}
         </div>

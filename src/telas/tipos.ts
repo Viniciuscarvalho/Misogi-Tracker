@@ -1,11 +1,17 @@
-import type { Dia, Estado } from "../dominio";
+import type { Dia, Estado, TipoPeriodo } from "../dominio";
 
 export type FolhaAberta =
-  { tipo: "habito" | "aventura"; i: number } | { tipo: "registro" | "misogi" | "dados" | "novoAno" };
+  { tipo: "habito" | "aventura"; i: number } | { tipo: "registro" | "misogi" | "dados" | "novoAno" | "lembrete" };
+
+/** As divisões da aba Metas. */
+export type Divisao = "dia" | TipoPeriodo;
 
 export interface TelaProps {
   estado: Estado;
   hoje: Dia;
   mudar: (f: (e: Estado) => Estado) => void;
   abrir: (f: FolhaAberta) => void;
+  /** Em que divisão a aba Metas abre. */
+  divisao: Divisao;
+  verMetas: (d: Divisao) => void;
 }
