@@ -1,5 +1,7 @@
 // Gerado por publicar/worker.mjs a partir do dist/.
 import arquivos from "../build/worker/arquivos.js";
+import { comMudancas, type PlanoGuardado } from "../src/plano";
+import { responderMcp } from "./mcp";
 import { autorizacao, type Chaves, diaNoFuso, type Lembrete, lerLembrete, novasChaves, proximoEnvio } from "./push";
 
 interface Armazenamento {
@@ -10,11 +12,13 @@ interface Armazenamento {
   setAlarm(quando: number): Promise<void>;
   deleteAlarm(): Promise<void>;
 }
+interface Casa {
+  idFromName(nome: string): unknown;
+  get(id: unknown): { fetch(url: string | Request, opcoes?: RequestInit): Promise<Response> };
+}
 interface Ambiente {
-  LEMBRETES: {
-    idFromName(nome: string): unknown;
-    get(id: unknown): { fetch(url: string, opcoes?: RequestInit): Promise<Response> };
-  };
+  LEMBRETES: Casa;
+  PLANOS: Casa;
   /** Só no teste local: um endereço de push de mentira. */
   PUSH_TESTE?: string;
 }
@@ -109,6 +113,55 @@ export class Lembretes {
   }
 }
 
+/** Um por plano. Quem tem o código lê e escreve; sem ele, não há como achar o objeto. */
+export class Planos {
+  constructor(private ctx: { storage: Armazenamento }) {}
+
+  async fetch(pedido: Request): Promise<Response> {
+    const s = this.ctx.storage;
+    const guarda = {
+      ler: async () => (await s.get<PlanoGuardado>("plano")) ?? null,
+      gravar: (g: PlanoGuardado) => s.put("plano", g),
+    };
+    const { pathname } = new URL(pedido.url);
+    if (pathname === "/mcp") return responderMcp(pedido, guarda);
+    if (pathname === "/apagar") {
+      await s.deleteAll();
+      return vazio(204);
+    }
+    const corpo = (await pedido.json().catch(() => null)) as { mudancas?: unknown } | null;
+    const mudancas = Object.entries(corpo?.mudancas ?? {});
+    if (mudancas.length > 1000 || mudancas.some(([id, v]) => id.length > 60 || typeof v !== "boolean"))
+      return vazio(400);
+    // Lê depois de receber tudo: nada pode mudar o plano entre a leitura e a gravação.
+    const atual = await guarda.ler();
+    if (!atual) return vazio(404);
+    const novo = { ...atual, feitos: comMudancas(atual.feitos, Object.fromEntries(mudancas)) };
+    if (mudancas.length > 0) await guarda.gravar(novo);
+    return Response.json(novo, { headers: { "Cache-Control": "no-store" } });
+  }
+}
+
+/** `/plano/…` é do app, com o código no cabeçalho. `/claude/<código>/mcp` é do conector, que só aceita um endereço. */
+async function plano(pedido: Request, env: Ambiente): Promise<Response> {
+  const { pathname, origin } = new URL(pedido.url);
+  const doApp = /^\/plano\/(sincronizar|apagar)$/.exec(pathname);
+  const codigo = doApp
+    ? /^Bearer ([0-9a-f]{40})$/.exec(pedido.headers.get("Authorization") ?? "")?.[1]
+    : /^\/claude\/([0-9a-f]{40})\/mcp$/.exec(pathname)?.[1];
+  if (!codigo) return vazio(404);
+  if (pedido.method !== "POST") return vazio(405);
+  if (doApp && pedido.headers.get("Origin") !== origin) return vazio(403);
+  const corpo = await pedido.text();
+  if (corpo.length > 200_000) return vazio(413);
+  const versao = pedido.headers.get("MCP-Protocol-Version");
+  return env.PLANOS.get(env.PLANOS.idFromName(codigo)).fetch(`${origin}/${doApp ? doApp[1] : "mcp"}`, {
+    method: "POST",
+    body: corpo,
+    headers: versao ? { "MCP-Protocol-Version": versao } : {},
+  });
+}
+
 async function lembrete(pedido: Request, env: Ambiente): Promise<Response> {
   const { pathname, origin } = new URL(pedido.url);
   const casa = env.LEMBRETES;
@@ -130,6 +183,7 @@ export default {
   async fetch(pedido: Request, env: Ambiente): Promise<Response> {
     const { pathname } = new URL(pedido.url);
     if (pathname.startsWith("/lembrete/")) return lembrete(pedido, env);
+    if (pathname.startsWith("/plano/") || pathname.startsWith("/claude/")) return plano(pedido, env);
     if (pedido.method !== "GET" && pedido.method !== "HEAD") return vazio(405);
     const arquivo = Object.hasOwn(arquivos, pathname)
       ? arquivos[pathname]

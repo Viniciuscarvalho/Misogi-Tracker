@@ -12,7 +12,7 @@ import {
   intervalo,
   limitarAoAno,
   mesAtual,
-  metasDe,
+  minhasMetasDe,
   type Periodo,
   periodoDe,
   quantosPeriodos,
@@ -23,6 +23,7 @@ import {
 import { AvancoPorArea, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
 import { Icone, Passagem } from "../pecas";
 import { diaCurto, diaLongo, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
+import { PaginaDoPlano } from "./plano";
 import type { Divisao, TelaProps } from "./tipos";
 
 const SITUACAO = {
@@ -115,11 +116,32 @@ function DoDia({ estado, mudar, hoje }: Pick<TelaProps, "estado" | "mudar" | "ho
 
 export function Metas({ divisao, ...props }: TelaProps) {
   const [atual, setAtual] = useState(divisao);
+  const { plano } = props.estado;
+  const noPlano = plano !== null && atual === "plano";
+  const dela = atual === "plano" ? "mes" : atual;
   return (
     <main class="tela">
-      <Divisoes atual={atual} escolher={setAtual} />
-      <Passagem ordem={["dia", ...PERIODOS.map(([t]) => t)].indexOf(atual)}>
-        {atual === "dia" ? <DoDia {...props} /> : <DoPeriodo tipo={atual} {...props} />}
+      {plano && (
+        <div class="segmentos dois" role="group" aria-label="O que mostrar">
+          <button type="button" aria-pressed={!noPlano} onClick={() => setAtual(dela)}>
+            Minhas metas
+          </button>
+          <button type="button" aria-pressed={noPlano} onClick={() => setAtual("plano")}>
+            {plano.titulo}
+          </button>
+        </div>
+      )}
+      <Passagem ordem={noPlano ? 1 : 0}>
+        {noPlano ? (
+          <PaginaDoPlano {...props} />
+        ) : (
+          <>
+            <Divisoes atual={dela} escolher={setAtual} />
+            <Passagem ordem={["dia", ...PERIODOS.map(([t]) => t)].indexOf(dela)}>
+              {dela === "dia" ? <DoDia {...props} /> : <DoPeriodo tipo={dela} {...props} />}
+            </Passagem>
+          </>
+        )}
       </Passagem>
     </main>
   );
@@ -130,11 +152,12 @@ function DoPeriodo({
   estado,
   mudar,
   hoje,
-}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { tipo: Periodo["tipo"] }) {
+  abrir,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje" | "abrir"> & { tipo: Periodo["tipo"] }) {
   const [p, setP] = useState<Periodo>(() => periodoDe(tipo, limitarAoAno(hoje, estado.ano)));
   const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(p);
-  const metas = metasDe(estado, p);
+  const metas = minhasMetasDe(estado, p);
   return (
     <>
       <header class="periodo">
@@ -180,6 +203,12 @@ function DoPeriodo({
             <p class="livre">Escolha a área e escreva. Nem toda meta precisa estar ligada ao misogi.</p>
           )}
         </section>
+
+        {!estado.plano && (
+          <button type="button" class="texto" onClick={() => abrir({ tipo: "plano" })}>
+            Trazer um plano do Claude
+          </button>
+        )}
 
         {metas.length > 0 && (
           <section>

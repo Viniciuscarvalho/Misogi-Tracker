@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { type Dia, type Estado, inicioDoMes, lerCopia, limitarAoAno, trocar } from "./dominio";
 import { FolhaLembrete } from "./folha-lembrete";
+import { FolhaPlano } from "./folha-plano";
 import { Erro, FormHabito, FormMisogi } from "./formularios";
 import { Campo, Folha } from "./pecas";
 import type { FolhaAberta } from "./telas/tipos";
@@ -10,6 +11,8 @@ interface Props {
   estado: Estado;
   hoje: Dia;
   mudar: (f: (e: Estado) => Estado) => void;
+  /** O estado mais novo, mesmo no meio de uma espera. */
+  ler: () => Estado | null;
   fechar: () => void;
   virarAno: () => void;
 }
@@ -52,6 +55,8 @@ export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
       return <FolhaAventura {...p} i={aberta.i} />;
     case "lembrete":
       return <FolhaLembrete estado={estado} hoje={hoje} fechar={fechar} />;
+    case "plano":
+      return <FolhaPlano estado={estado} ler={p.ler} mudar={mudar} fechar={fechar} />;
     case "dados":
       return <FolhaDados {...p} />;
     case "novoAno":
@@ -166,7 +171,10 @@ function FolhaDados({ estado, hoje, mudar, fechar }: Props) {
   }
   return (
     <Folha titulo="Cópia dos dados" fechar={fechar}>
-      <p>Seus dados ficam só neste aparelho. Guarde uma cópia de vez em quando, por exemplo no app Arquivos.</p>
+      <p>
+        {estado.plano ? "Fora o plano com o Claude, seus dados" : "Seus dados"} ficam só neste aparelho. Guarde uma
+        cópia de vez em quando, por exemplo no app Arquivos.
+      </p>
       <button type="button" class="principal" onClick={exportar}>
         Salvar uma cópia
       </button>

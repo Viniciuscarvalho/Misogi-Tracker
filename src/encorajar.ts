@@ -78,7 +78,7 @@ export function recadoDoDia(e: Estado, dia: Dia): Recado {
 
 const curto = (t: string, limite = 110) => (t.length > limite ? `${t.slice(0, limite - 1).trimEnd()}…` : t);
 
-const NOME = { mes: "mês", trimestre: "trimestre", semestre: "semestre", ano: "ano" };
+const NOME = { semana: "da semana", mes: "do mês", trimestre: "do trimestre", semestre: "do semestre", ano: "do ano" };
 const SO_ITENS = [
   "O misogi de hoje está feito. Se couber mais um passo: {i}.",
   "O principal já foi. Ainda dá tempo de: {i}.",
@@ -100,7 +100,7 @@ export function notificacaoDoDia(e: Estado, dia: Dia): Recado {
         : (SO_ITENS[diaDoAno(dia) % SO_ITENS.length] as string).replace("{i}", () => lista),
     );
   if (encerram.length > 0) {
-    const partes = encerram.map(({ tipo, quantas }) => `${contar(quantas, "meta", "metas")} do ${NOME[tipo]}`);
+    const partes = encerram.map(({ tipo, quantas }) => `${contar(quantas, "meta", "metas")} ${NOME[tipo]}`);
     frases.push(`Para encerrar hoje: ${partes.join(", ")}.`);
   }
   return { titulo, corpo: frases.join(" ") };

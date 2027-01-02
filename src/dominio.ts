@@ -1,5 +1,7 @@
 /** Regras do Misogi. Tudo aqui é puro: sem relógio, sem tela e sem armazenamento. */
 
+import { ehDoPlano, idDaRotina, lerPlano, type Plano, rotinaDe, semanaDe } from "./plano";
+
 /** Dia no formato AAAA-MM-DD, sempre no calendário local da pessoa. */
 export type Dia = string;
 export type Marca = "completo" | "minimo";
@@ -82,6 +84,8 @@ export interface Estado {
   aventuras: (Aventura | null)[];
   metas: Meta[];
   doDia: MetaDoDia[];
+  /** O plano que vem do Claude. As metas dele ficam em `metas`; `feitos` guarda as semanas e a rotina. */
+  plano: (Plano & { feitos: string[] }) | null;
 }
 
 // ---------- calendário ----------
@@ -164,6 +168,8 @@ export const ehDoMes = (m: Meta): boolean => m.periodo.startsWith("mes-");
 export const mesAtual = (e: Estado, hoje: Dia): number =>
   anoDe(hoje) < e.ano ? 0 : anoDe(hoje) > e.ano ? 12 : mesDe(hoje);
 
+/** As metas da pessoa num período. As do plano aparecem na página dele, junto das semanas. */
+export const minhasMetasDe = (e: Estado, p: Periodo): Meta[] => metasDe(e, p).filter((m) => !ehDoPlano(m));
 /** As metas escritas para este período, e só elas: cada meta aparece apenas no seu tempo. */
 export const metasDe = (e: Estado, p: Periodo): Meta[] => e.metas.filter((m) => m.periodo === chavePeriodo(p));
 
@@ -232,6 +238,26 @@ export const tirarDoDia = (e: Estado, id: string, d: Dia): Estado => ({
   }),
 });
 
+// ---------- plano ----------
+
+/** Marca ou desmarca um item de semana ou a rotina de um dia. A rotina de um plano do misogi marca o dia dele. */
+export function marcarPlano(e: Estado, id: string): Estado {
+  if (!e.plano) return e;
+  const fez = !e.plano.feitos.includes(id);
+  const feitos = fez ? [...e.plano.feitos, id].sort() : e.plano.feitos.filter((f) => f !== id);
+  const novo = { ...e, plano: { ...e.plano, feitos } };
+  const dia = id.startsWith("dia:") ? id.slice(4) : null;
+  return fez && dia && e.plano.area === "misogi" && !fezMisogi(e, dia) ? marcarMisogi(novo, dia) : novo;
+}
+export const fezDoPlano = (e: Estado, id: string): boolean => e.plano?.feitos.includes(id) ?? false;
+const rotinaAberta = (e: Estado, d: Dia): string | null =>
+  e.plano && !fezDoPlano(e, idDaRotina(d)) ? rotinaDe(e.plano, d) : null;
+/** O que falta na semana do plano em que o dia cai. */
+const semanaAberta = (e: Estado, d: Dia) => {
+  const semana = e.plano?.semanas[semanaDe(e.plano, d)];
+  return semana && { fim: semana.fim, itens: semana.itens.filter((i) => !fezDoPlano(e, i.id)) };
+};
+
 /** Tudo o que foi marcado numa área no ano. No misogi vale o dia: os hábitos e as metas do dia ligados a ele já o marcam. */
 export function pecasDaArea(e: Estado, area: Area): number {
   const doDia =
@@ -239,7 +265,8 @@ export function pecasDaArea(e: Estado, area: Area): number {
       ? e.diasMisogi.length
       : e.doDia.reduce((s, m) => s + (m.area === area ? m.feitas.length : 0), 0) +
         Object.values(e.marcas).flatMap((m) => Object.keys(m).filter((i) => e.habitos[Number(i)]?.area === area))
-          .length;
+          .length +
+        (e.plano?.area === area ? e.plano.feitos.length : 0);
   return e.metas.reduce((s, m) => s + (m.area === area ? m.meses.length + Number(m.feita) : 0), doDia);
 }
 
@@ -248,16 +275,21 @@ export function proximaDaArea(
   e: Estado,
   area: Area,
   hoje: Dia,
-): { rotulo: string; texto: string; onde: "dia" | TipoPeriodo | null } | null {
+): { rotulo: string; texto: string; onde: "dia" | "plano" | TipoPeriodo | null } | null {
   if (anoDe(hoje) !== e.ano) return null;
   const doDia = metasDoDia(e, hoje).find((m) => m.area === area && !m.feitas.includes(hoje));
   if (doDia) return { rotulo: "Para hoje", texto: doDia.texto, onde: "dia" };
+  const doPlano = e.plano?.area === area;
+  const rotina = doPlano && rotinaAberta(e, hoje);
+  if (rotina) return { rotulo: "Para hoje", texto: rotina, onde: "plano" };
   const habito = habitosDoDia(e, hoje).find((i) => e.habitos[i]?.area === area && !marcaDe(e, hoje, i));
   // O hábito se marca ali mesmo, em Hoje: não há para onde ir.
   if (habito !== undefined) return { rotulo: "Hábito de hoje", texto: (e.habitos[habito] as Habito).nome, onde: null };
+  const daSemana = doPlano && semanaAberta(e, hoje)?.itens[0];
+  if (daSemana) return { rotulo: "Para esta semana", texto: daSemana.texto, onde: "plano" };
   for (const tipo of Object.keys(MESES_POR) as TipoPeriodo[]) {
     const m = metasDe(e, periodoDe(tipo, hoje)).find((x) => x.area === area && !x.feita && !checada(x, mesDe(hoje)));
-    if (m) return { rotulo: ROTULO[tipo], texto: m.texto, onde: tipo };
+    if (m) return { rotulo: ROTULO[tipo], texto: m.texto, onde: ehDoPlano(m) ? "plano" : tipo };
   }
   return null;
 }
@@ -270,25 +302,33 @@ const ROTULO: Record<TipoPeriodo, string> = {
 
 export interface EmAberto {
   misogi: boolean;
-  /** Hábitos e metas do dia ainda sem marca. */
+  /** Hábitos, metas do dia e a rotina do plano ainda sem marca. */
   itens: string[];
   /** Os períodos que terminam neste dia e quantas metas deles ainda não foram concluídas. */
-  encerram: { tipo: TipoPeriodo; quantas: number }[];
+  encerram: { tipo: TipoPeriodo | "semana"; quantas: number }[];
 }
 
 /** O que ainda falta num dia. É isso que decide se há notificação e o que ela diz. */
 export function emAberto(e: Estado, d: Dia): EmAberto {
+  const rotina = rotinaAberta(e, d);
+  const semana = semanaAberta(e, d);
   return {
     misogi: !fezMisogi(e, d),
     itens: [
       ...metasDoDia(e, d).flatMap((m) => (m.feitas.includes(d) ? [] : [m.texto])),
+      ...(rotina ? [rotina] : []),
       ...habitosDoDia(e, d).flatMap((i) => (marcaDe(e, d, i) ? [] : [(e.habitos[i] as Habito).nome])),
     ],
-    encerram: (Object.keys(MESES_POR) as TipoPeriodo[]).flatMap((tipo) => {
-      const p = periodoDe(tipo, d);
-      const quantas = limitesDo(p, e.ano)[1] === d ? metasDe(e, p).filter((m) => !m.feita).length : 0;
-      return quantas > 0 ? [{ tipo, quantas }] : [];
-    }),
+    encerram: [
+      ...(semana?.fim === d && semana.itens.length > 0
+        ? [{ tipo: "semana" as const, quantas: semana.itens.length }]
+        : []),
+      ...(Object.keys(MESES_POR) as TipoPeriodo[]).flatMap((tipo) => {
+        const p = periodoDe(tipo, d);
+        const quantas = limitesDo(p, e.ano)[1] === d ? metasDe(e, p).filter((m) => !m.feita).length : 0;
+        return quantas > 0 ? [{ tipo, quantas }] : [];
+      }),
+    ],
   };
 }
 export function diaCompleto(e: Estado, d: Dia): boolean {
@@ -434,6 +474,7 @@ export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Es
     aventuras: [null, null, null, null, null, null],
     metas: [],
     doDia: [],
+    plano: null,
   };
 }
 
@@ -442,7 +483,7 @@ export const trocar = <T>(lista: T[], i: number, valor: T): T[] => lista.map((x,
 type Obj = Record<string, unknown>;
 const obj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
 const txt = (x: unknown): x is string => typeof x === "string";
-const ehDia = (x: unknown): x is Dia =>
+export const ehDia = (x: unknown): x is Dia =>
   txt(x) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(utc(x)) && deUtc(utc(x)) === x;
 const diaOuNada = (x: unknown) => x === null || ehDia(x);
 const positivo = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x > 0;
@@ -487,6 +528,16 @@ const ehMarcas = (m: unknown) =>
       Object.entries(v).every(([i, x]) => /^[0-3]$/.test(i) && (x === "completo" || x === "minimo")),
   );
 
+/** O plano tem cópia no servidor: se vier estragado, sai sozinho e não leva o resto dos dados junto. */
+function planoLido(x: unknown): Estado["plano"] {
+  try {
+    const { feitos } = x as { feitos: unknown };
+    return lista(feitos, txt) ? { ...lerPlano(x), feitos: feitos as string[] } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Aceita só um estado íntegro; qualquer outra coisa vira null, para nunca carregar dados quebrados. */
 export function lerEstado(x: unknown): Estado | null {
   const ok =
@@ -513,6 +564,7 @@ export function lerEstado(x: unknown): Estado | null {
     ...e,
     diasMisogi: e.diasMisogi ?? [],
     doDia: e.doDia ?? [],
+    plano: planoLido(x.plano),
     habitos: e.habitos.map((h) => h && { ...h, area: h.area ?? null }),
     metas: e.metas.map((m) => ({ ...m, area: m.area ?? null, meses: m.meses ?? [], desde: m.desde ?? 1 })),
   };

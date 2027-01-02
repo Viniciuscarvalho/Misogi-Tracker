@@ -1,11 +1,16 @@
 {
   // Entrega os arquivos do app e manda o lembrete diário a quem ligou.
-  // Os dados do app ficam no aparelho. Aqui só há o endereço de push, o horário, o fuso e o último dia marcado.
+  // Os dados do app ficam no aparelho. Aqui só há o endereço de push, o horário, o fuso e o último dia marcado,
+  // e, para quem ligou, o plano escrito com o Claude e os checks dele.
   "name": "misogi-tracker",
   "main": "servidor/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "durable_objects": { "bindings": [{ "name": "LEMBRETES", "class_name": "Lembretes" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lembretes"] }]
+  "durable_objects": { "bindings": [
+      { "name": "LEMBRETES", "class_name": "Lembretes" },
+      { "name": "PLANOS", "class_name": "Planos" }
+    ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lembretes"] },
+    { "tag": "v2", "new_sqlite_classes": ["Planos"] }]
 }

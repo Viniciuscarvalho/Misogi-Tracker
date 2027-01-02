@@ -9,12 +9,16 @@ import {
   type Dia,
   type Estado,
   ehDoMes,
+  fezDoPlano,
+  fezMisogi,
   type Meta,
+  type MetaDoDia,
+  marcarPlano,
   mesAtual,
   mesDe,
   mesesDo,
-  metasDe,
   metasDoDia,
+  minhasMetasDe,
   mudarMeta,
   type Periodo,
   periodoDaChave,
@@ -24,6 +28,8 @@ import {
   tirarDoDia,
 } from "./dominio";
 import { Icone } from "./pecas";
+import { idDaRotina, rotinaDe } from "./plano";
+import { LinhaDoPlano } from "./telas/plano";
 import type { TelaProps } from "./telas/tipos";
 import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
 
@@ -54,7 +60,84 @@ function Linha({
   );
 }
 
-/** As metas de um dia, com o campo para escrever outra. Em Metas dá também para apagar. */
+/** O centro do dia: o passo que a pessoa quer dar no misogi. Cumprir um passo marca o dia. */
+export function PassosDoMisogi({
+  estado,
+  dia,
+  hoje,
+  mudar,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { dia: Dia }) {
+  const passos = metasDoDia(estado, dia).filter((m) => m.area === "misogi");
+  const fez = fezMisogi(estado, dia);
+  return (
+    <ul class="lista passos-do-dia">
+      {passos.map((m) => (
+        <LinhaDoDia key={m.id} meta={m} dia={dia} hoje={hoje} mudar={mudar} />
+      ))}
+      <li>
+        <NovaMeta
+          rotulo={fez ? "O que você fez?" : "Qual é o passo de hoje?"}
+          guardar={(texto) =>
+            // Com o dia já marcado, o que se escreve é o que foi feito.
+            mudar((e) => ({
+              ...e,
+              doDia: [
+                ...e.doDia,
+                {
+                  id: crypto.randomUUID(),
+                  area: "misogi",
+                  texto,
+                  desde: dia,
+                  ate: dia,
+                  feitas: fezMisogi(e, dia) ? [dia] : [],
+                },
+              ],
+            }))
+          }
+        />
+      </li>
+    </ul>
+  );
+}
+
+function LinhaDoDia({
+  meta: m,
+  dia,
+  hoje,
+  mudar,
+  children,
+}: Pick<TelaProps, "mudar" | "hoje"> & { meta: MetaDoDia; dia: Dia; children?: preact.ComponentChildren }) {
+  return (
+    <li>
+      <div class="meta">
+        <label>
+          <input
+            type="checkbox"
+            checked={m.feitas.includes(dia)}
+            disabled={dia > hoje}
+            onChange={() => mudar((e) => checarDoDia(e, m.id, dia))}
+          />
+          <span>{m.texto}</span>
+        </label>
+        <small>
+          {[
+            m.area && m.area !== "misogi" && NOME_DA_AREA[m.area],
+            m.ate !== m.desde && "todo dia",
+            m.ate !== m.desde && m.feitas.length > 0 && `feita ${contar(m.feitas.length, "vez", "vezes")}`,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </small>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+/**
+ * As metas de um dia, com o campo para escrever outra. Em Metas aparecem todas e dá para apagar. Em Hoje, o misogi e
+ * o plano têm lugar próprio e ficam fora desta lista.
+ */
 export function MetasDoDia({
   estado,
   dia,
@@ -64,32 +147,23 @@ export function MetasDoDia({
 }: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { dia: Dia; editavel?: boolean }) {
   const [area, setArea] = useState<Area | null>(null);
   const [repete, setRepete] = useState(false);
-  const metas = metasDoDia(estado, dia);
+  const metas = metasDoDia(estado, dia).filter((m) => editavel || m.area !== "misogi");
+  const { plano } = estado;
+  const rotina = editavel && plano && rotinaDe(plano, dia);
   return (
     <ul class="lista">
+      {rotina && (
+        <LinhaDoPlano
+          texto={rotina}
+          nota={plano.titulo}
+          feito={fezDoPlano(estado, idDaRotina(dia))}
+          marcar={() => mudar((e) => marcarPlano(e, idDaRotina(dia)))}
+          futuro={dia > hoje}
+        />
+      )}
       {porArea(metas).flatMap((g) =>
         g.metas.map((m) => (
-          <li key={m.id}>
-            <div class="meta">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={m.feitas.includes(dia)}
-                  disabled={dia > hoje}
-                  onChange={() => mudar((e) => checarDoDia(e, m.id, dia))}
-                />
-                <span>{m.texto}</span>
-              </label>
-              <small>
-                {[
-                  m.area && NOME_DA_AREA[m.area],
-                  m.ate !== m.desde && "todo dia",
-                  m.ate !== m.desde && m.feitas.length > 0 && `feita ${contar(m.feitas.length, "vez", "vezes")}`,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              </small>
-            </div>
+          <LinhaDoDia key={m.id} meta={m} dia={dia} hoje={hoje} mudar={mudar}>
             {/* Num dia que já passou, apagar uma meta que se repete levaria junto o que veio depois. */}
             {editavel && (m.ate === m.desde || dia >= hoje) && (
               <button
@@ -101,13 +175,14 @@ export function MetasDoDia({
                 <Icone nome="x" />
               </button>
             )}
-          </li>
+          </LinhaDoDia>
         )),
       )}
       <li>
         <NovaMeta
           area={area}
           escolher={setArea}
+          areas={editavel ? AREAS : AREAS.filter((a) => a !== "misogi")}
           repete={repete}
           repetir={setRepete}
           guardar={(texto) => {
@@ -133,7 +208,7 @@ export function MetasPorPeriodo({
     <>
       {PERIODOS.map(([tipo, nome]) => {
         const p = periodoDe(tipo, dia);
-        const metas = metasDe(estado, p);
+        const metas = minhasMetasDe(estado, p);
         const titulo = tituloDoPeriodo(p, estado.ano);
         return (
           <div key={tipo} class="por-periodo">
@@ -280,7 +355,7 @@ const SITUACAO = {
 
 /** Mostra que a vida anda também fora do misogi: uma linha por área. */
 export function AvancoPorArea({ estado, periodo, hoje }: { estado: Estado; periodo: Periodo; hoje: string }) {
-  const so = { ...estado, metas: metasDe(estado, periodo) };
+  const so = { ...estado, metas: minhasMetasDe(estado, periodo) };
   const ate = mesAtual(estado, hoje);
   const meses = mesesDo(periodo);
   if (periodo.tipo === "mes") {
@@ -336,14 +411,20 @@ export function AvancoPorArea({ estado, periodo, hoje }: { estado: Estado; perio
  * sempre que a pessoa sai do campo: fechando o teclado, trocando de tela ou deixando o app.
  */
 export function NovaMeta({
-  area,
+  area = null,
   escolher,
+  areas = AREAS,
+  rotulo,
   guardar,
   repete,
   repetir,
 }: {
-  area: Area | null;
-  escolher: (a: Area | null) => void;
+  area?: Area | null;
+  /** Sem ela, não há área para escolher. */
+  escolher?: (a: Area | null) => void;
+  areas?: readonly Area[];
+  /** A pergunta que o campo faz. */
+  rotulo?: string;
   guardar: (texto: string) => void;
   /** Só nas metas do dia. */
   repete?: boolean;
@@ -387,32 +468,34 @@ export function NovaMeta({
       <div class="nova">
         <input
           type="text"
-          aria-label="Nova meta"
-          placeholder="Escrever uma meta"
+          aria-label={rotulo ?? "Nova meta"}
+          placeholder={rotulo ?? "Escrever uma meta"}
           maxLength={120}
           enterkeyhint="done"
           value={texto}
           onInput={(ev) => escrever(ev.currentTarget.value)}
         />
-        <button class="redondo" aria-label="Adicionar meta">
+        <button class="redondo" aria-label={rotulo ? "Adicionar" : "Adicionar meta"}>
           <Icone nome="mais" />
         </button>
       </div>
-      <div class="areas" role="group" aria-label="Área da nova meta">
-        {AREAS.map((a) => (
-          <button
-            type="button"
-            key={a}
-            aria-pressed={area === a}
-            // Mantém o teclado aberto: escolher a área não pode guardar a meta antes da hora.
-            onPointerDown={(ev) => ev.preventDefault()}
-            onMouseDown={(ev) => ev.preventDefault()}
-            onClick={() => escolher(area === a ? null : a)}
-          >
-            {NOME_DA_AREA[a]}
-          </button>
-        ))}
-      </div>
+      {escolher && (
+        <div class="areas" role="group" aria-label="Área da nova meta">
+          {areas.map((a) => (
+            <button
+              type="button"
+              key={a}
+              aria-pressed={area === a}
+              // Mantém o teclado aberto: escolher a área não pode guardar a meta antes da hora.
+              onPointerDown={(ev) => ev.preventDefault()}
+              onMouseDown={(ev) => ev.preventDefault()}
+              onClick={() => escolher(area === a ? null : a)}
+            >
+              {NOME_DA_AREA[a]}
+            </button>
+          ))}
+        </div>
+      )}
       {repetir && (
         <button
           type="button"

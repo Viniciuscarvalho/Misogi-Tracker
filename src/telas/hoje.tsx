@@ -14,19 +14,22 @@ import {
   marcaDe,
   marcar,
   marcarMisogi,
+  mesDe,
+  minhasMetasDe,
+  periodoDe,
   seteDias,
-  situacaoDoDia,
   somarDias,
   totalMisogi,
   trimestreDe,
 } from "../dominio";
 import { recadoDoDia } from "../encorajar";
 import { guardarLembrete, HORA_PADRAO, lerLembrete } from "../lembrete";
-import { MetasDoDia, MetasPorPeriodo } from "../metas";
+import { MetasDoDia, MetasPorPeriodo, PassosDoMisogi } from "../metas";
 import { EtiquetaDaArea } from "../pecas";
 import { Desenho, Personagem, Turma } from "../personagens";
-import { bimestre, contar, diaCurto, diaLongo, numero, SEMANA } from "../textos";
+import { bimestre, contar, diaCurto, diaLongo, nomeDoMes, numero, SEMANA } from "../textos";
 import { CheckMisogi } from "./misogi";
+import { PlanoEmHoje } from "./plano";
 import type { TelaProps } from "./tipos";
 
 export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
@@ -47,6 +50,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
   const ontem = somarDias(hoje, -1);
   const [dispensou, setDispensou] = useState(false);
   const convidar = !dispensou && anoDe(hoje) === estado.ano && !lerLembrete();
+  const doMes = minhasMetasDe(estado, periodoDe("mes", dia)).filter((m) => m.area === "misogi");
   const numeroDoDia = String(diaDoAno(dia));
   return (
     <main class="tela tela-hoje">
@@ -77,39 +81,48 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
               type="button"
               key={d}
               disabled={fora}
-              aria-label={diaLongo(d)}
+              aria-label={`${diaLongo(d)}${fezMisogi(estado, d) ? ", misogi feito" : ""}`}
               aria-current={d === dia ? "date" : undefined}
               onClick={() => setEscolhido(d === hoje ? null : d)}
             >
               <span>{SEMANA[diaDaSemana(d)]?.slice(0, 3)}</span>
               <b>{Number(d.slice(8))}</b>
               <svg viewBox="-10 -10 20 20" aria-hidden="true">
-                <Pedra situacao={fora ? "futuro" : situacaoDoDia(estado, d)} r={8.5} />
+                <Pedra situacao={fora ? "futuro" : fezMisogi(estado, d) ? "completo" : "vazio"} r={8.5} />
               </svg>
             </button>
           );
         })}
       </nav>
 
-      {anoDe(hoje) === estado.ano && <BannerDasAreas estado={estado} hoje={hoje} verMetas={verMetas} />}
-
       <section class="faixa-verde">
+        <p class="olho">Meu misogi, um pouco todo dia</p>
         <h2>{estado.misogi.titulo}</h2>
         {anoDe(dia) === estado.ano && (
           <>
             <p class="recado-do-dia">{recadoDoDia(estado, dia).corpo}</p>
             <CheckMisogi estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
+            <PassosDoMisogi key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
           </>
         )}
-        {dia === hoje && anoDe(ontem) === estado.ano && !fezMisogi(estado, ontem) && (
-          <button type="button" class="texto" onClick={() => mudar((e) => marcarMisogi(e, ontem))}>
-            Fez ontem também? Marcar ontem
+        <div class="atalhos">
+          {dia === hoje && anoDe(ontem) === estado.ano && !fezMisogi(estado, ontem) && (
+            <button type="button" class="texto" onClick={() => mudar((e) => marcarMisogi(e, ontem))}>
+              Fez ontem também? Marcar ontem
+            </button>
+          )}
+          {doMes.length > 0 && (
+            <button type="button" class="texto" onClick={() => verMetas("mes")}>
+              Metas do misogi em {nomeDoMes(mesDe(dia))}: {doMes.filter((m) => m.feita).length} de {doMes.length}
+            </button>
+          )}
+          <button type="button" class="texto" onClick={() => abrir({ tipo: "registro" })}>
+            Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
           </button>
-        )}
-        <button type="button" class="texto" onClick={() => abrir({ tipo: "registro" })}>
-          Somar {estado.misogi.unidade}: {numero(totalMisogi(estado))} de {numero(estado.misogi.alvo)}
-        </button>
+        </div>
       </section>
+
+      {anoDe(hoje) === estado.ano && <BannerDasAreas estado={estado} hoje={hoje} verMetas={verMetas} />}
 
       {convidar && (
         <section class="convite">
@@ -135,7 +148,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
 
       {anoDe(dia) === estado.ano && (
         <section class="metas-de-hoje">
-          <h2>{dia === hoje ? "Metas de hoje" : `Metas de ${diaCurto(dia)}`}</h2>
+          <h2>{dia === hoje ? "Outras metas de hoje" : `Outras metas de ${diaCurto(dia)}`}</h2>
           <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
         </section>
       )}
@@ -201,6 +214,10 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
           <p class="recado">Nada combinado para este dia. Descansar também conta.</p>
         )}
       </section>
+
+      {anoDe(dia) === estado.ano && (
+        <PlanoEmHoje estado={estado} dia={dia} hoje={hoje} mudar={mudar} verMetas={verMetas} />
+      )}
 
       {anoDe(dia) === estado.ano && (
         <section class="metas-do-mes">
