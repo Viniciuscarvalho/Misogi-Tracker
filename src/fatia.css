@@ -1,0 +1,209 @@
+/* A meta grande quebrada em dias: as placas dos pedaços e as duas folhas. */
+.medidor {
+  display: block;
+  height: 11px;
+  border: 2px solid var(--tinta);
+  background: var(--branco);
+  overflow: hidden;
+}
+.medidor i {
+  display: block;
+  height: 100%;
+  background: var(--verde);
+  transform-origin: left;
+  transition: transform 0.26s var(--chegar);
+}
+
+/* na placa */
+.placa strong {
+  display: block;
+  height: 30px;
+  font:
+    400 22px / 28px Dela,
+    sans-serif;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.placa strong.longo {
+  font-size: 18px;
+}
+.placa.pedaco .placa-toque .nota-da-placa {
+  height: 18px;
+  color: inherit;
+  font-weight: 500;
+}
+.meta > .texto {
+  justify-self: start;
+  margin-left: 38px;
+}
+.pedaco strong + b {
+  font-weight: 500;
+}
+/* A seta fica no canto de baixo; o número pode passar por cima dela até a borda. */
+.placa.pedaco:not(.larga) .redondo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 52px;
+  margin: 0;
+  place-items: center end;
+  padding-right: 8px;
+}
+.pedaco:not(.larga) .placa-toque > :is(b, .nota-da-placa) {
+  max-width: calc(100% - 26px);
+}
+.andou {
+  position: relative;
+  flex: none;
+  height: 40px;
+  padding: 0 12px;
+}
+.andou small {
+  display: block;
+  margin-top: 4px;
+}
+.feita .medidor {
+  border-color: currentColor;
+}
+.fala p > span {
+  margin-top: 6px;
+}
+
+/* quebrar uma meta */
+.inteiras {
+  display: grid;
+  margin: -8px 0;
+}
+.inteiras li + li {
+  border-top: 2px solid var(--risco);
+}
+.inteiras button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  text-align: left;
+  line-height: 1.25;
+}
+.inteiras small,
+.inteiras b,
+.meta-inteira small,
+.meta-inteira b {
+  display: block;
+}
+.inteiras strong {
+  flex: none;
+  max-width: 45%;
+  font:
+    400 20px / 1.1 Dela,
+    sans-serif;
+  color: var(--verde);
+  text-align: right;
+}
+.meta-inteira {
+  line-height: 1.3;
+}
+.cortes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cortes button {
+  min-height: 48px;
+  padding: 0 6px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+  font-size: 15px;
+  font-weight: 900;
+}
+.cortes [aria-pressed="true"] {
+  background: var(--verde);
+  color: #fff;
+}
+.quantias {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+}
+.passador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.passador span {
+  margin-right: auto;
+  font-weight: 900;
+}
+.passador b {
+  min-width: 40px;
+  font:
+    400 22px / 1 Dela,
+    sans-serif;
+  text-align: center;
+}
+.passador button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+}
+.passador :disabled {
+  opacity: 0.35;
+}
+.conta-viva {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  margin: 0 calc(-1 * var(--lado));
+  padding: 12px var(--lado);
+  background: var(--verde);
+  color: #fff;
+  line-height: 1.3;
+}
+.conta-viva strong {
+  flex: none;
+  max-width: 55%;
+  font:
+    400 26px / 1.05 Dela,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* do dia até a meta: cada trecho é mais largo que o anterior */
+.trajeto {
+  display: grid;
+  gap: 8px;
+}
+.trajeto li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 8px 10px 10px;
+  border: 2px solid var(--tinta);
+  background: var(--branco);
+  line-height: 1.3;
+}
+.trajeto .medidor {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+.anotar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+.anotar .principal {
+  width: auto;
+}

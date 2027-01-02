@@ -41,6 +41,14 @@ A tela Hoje tem a altura do aparelho e não rola. Vinicius escolheu o Portal ent
 - **Curtas em dupla, longas na linha toda.** O texto é medido com a própria fonte (`src/varal.ts`). O que não cabe na altura vai para outra leva, com "Ver mais".
 - **No chão ficam a turma e uma obra por minuto.** A turma fala o recado do dia; a obra diz onde atuar em seguida.
 
+## A meta em pedaços
+
+Vinicius escolheu a Fatia entre três direções (Fatia, Gancho e Falta pouco).
+
+- **O número do dia é o título da placa.** "R$ 42" ou "25 min" em Dela, e o nome da meta logo abaixo: o dia e o porquê ficam juntos. Cumprida, a placa troca o nome pelo que a meta já andou, sem mudar de tamanho.
+- **Hoje cabe na semana, que cabe no mês.** Em "Do dia até a meta", cada barra é mais larga que a de cima.
+- **Falta não tem cor nem nome.** O app fala em folgas e em conta refeita, nunca em atraso ou dívida.
+
 ## Movimento
 
 Segue as regras da impeccable: mover só para confirmar um toque, mostrar uma mudança ou dizer de onde a tela veio.

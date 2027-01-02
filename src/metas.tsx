@@ -26,6 +26,7 @@ import {
   situacaoDaArea,
   tirarDoDia,
 } from "./dominio";
+import { andamento, ehFatiada, podeQuebrar } from "./fatia";
 import { Icone } from "./pecas";
 import { doDiaNoPlano, idDaRotina } from "./plano";
 import { LinhaDoPlano } from "./telas/plano";
@@ -33,6 +34,7 @@ import type { TelaProps } from "./telas/tipos";
 import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, tituloDoPeriodo } from "./textos";
 
 type Props = Pick<TelaProps, "estado" | "mudar" | "hoje"> & { metas: Meta[] };
+type ComAbrir = Pick<TelaProps, "abrir">;
 
 /** Uma meta com o seu check. O que vem embaixo do texto depende da tela. */
 function Linha({
@@ -198,12 +200,13 @@ export function ListaDoPeriodo({
   periodo,
   mudar,
   hoje,
-}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { periodo: Periodo }) {
+  abrir,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje" | "abrir"> & { periodo: Periodo }) {
   const [area, setArea] = useState<Area | null>(null);
   const chave = chavePeriodo(periodo);
   return (
     <ul class="lista">
-      <MetasEditaveis estado={estado} metas={minhasMetasDe(estado, periodo)} mudar={mudar} hoje={hoje} />
+      <MetasEditaveis estado={estado} metas={minhasMetasDe(estado, periodo)} mudar={mudar} hoje={hoje} abrir={abrir} />
       <li>
         <NovaMeta
           key={chave}
@@ -233,7 +236,7 @@ export function ListaDoPeriodo({
 }
 
 /** Dá para trocar a área e apagar. */
-function MetasEditaveis({ estado, metas, mudar, hoje }: Props) {
+function MetasEditaveis({ estado, metas, mudar, hoje, abrir }: Props & ComAbrir) {
   return (
     <>
       {porArea(metas).flatMap((g) =>
@@ -255,6 +258,7 @@ function MetasEditaveis({ estado, metas, mudar, hoje }: Props) {
                   </option>
                 ))}
               </select>
+              <BotaoDaFatia meta={m} ano={estado.ano} hoje={hoje} abrir={abrir} />
               {!ehDoMes(m) && <ChecksDaMeta meta={m} ate={mesAtual(estado, hoje)} mudar={mudar} />}
             </Linha>
             <button
@@ -269,6 +273,22 @@ function MetasEditaveis({ estado, metas, mudar, hoje }: Props) {
         )),
       )}
     </>
+  );
+}
+
+/** Leva a quebrar a meta ou, se ela já está em pedaços, ao caminho dela. */
+function BotaoDaFatia({ meta: m, ano, hoje, abrir }: ComAbrir & { meta: Meta; ano: number; hoje: Dia }) {
+  if (!podeQuebrar(m, hoje, ano)) return null;
+  const comecou = ehFatiada(m) && m.fatia.desde <= hoje;
+  return (
+    <button
+      type="button"
+      class="texto"
+      aria-label={`${m.fatia ? "Ver o caminho" : "Quebrar em dias"}: ${m.texto}`}
+      onClick={() => abrir(comecou ? { tipo: "fatia", id: m.id, dia: hoje } : { tipo: "quebrar", id: m.id })}
+    >
+      {ehFatiada(m) ? `Em dias: ${andamento(m, hoje, ano).texto}` : "Quebrar em dias"}
+    </button>
   );
 }
 

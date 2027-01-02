@@ -18,6 +18,14 @@ test("duas curtas dividem a linha; a sobra, a longa e o hábito ocupam a linha t
   expect(leva?.[0]?.altura).toBe(leva?.[1]?.altura);
 });
 
+test("o número, a nota e o lugar guardado entram na altura, na placa estreita e na larga", () => {
+  const base = { ...curta, linhas: 2 };
+  const pedaco = { ...base, reserva: 2, junto: 30 };
+  const altura = (item: typeof base) => pendurar([item, item], largura, 0)[0]?.[0]?.altura ?? 0;
+  expect(altura(pedaco) - altura(base)).toBe(48);
+  expect(altura({ ...pedaco, larga: true }) - altura({ ...base, larga: true })).toBe(48);
+});
+
 test("o que não cabe na altura passa para a próxima leva, sem perder nem repetir nada", () => {
   const itens = Array.from({ length: 9 }, (_, i) => ({ ...(i % 3 ? curta : longa), id: i }));
   const levas = pendurar(itens, largura, 200);

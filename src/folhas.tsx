@@ -1,5 +1,7 @@
 import { useState } from "preact/hooks";
 import { type Dia, type Estado, inicioDoMes, lerCopia, limitarAoAno, periodoDe, trocar } from "./dominio";
+import { paraQuebrar } from "./fatia";
+import { FolhaDaFatia, FolhaQuebrar } from "./folha-fatia";
 import { FolhaLembrete } from "./folha-lembrete";
 import { FolhaPlano } from "./folha-plano";
 import { FolhaPremios } from "./folha-premios";
@@ -45,6 +47,10 @@ export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
       return <FolhaMetas {...p} {...aberta} />;
     case "planoDoDia":
       return <FolhaPlanoDoDia {...p} dia={aberta.dia} />;
+    case "fatia":
+      return <FolhaDaFatia {...p} id={aberta.id} dia={aberta.dia} />;
+    case "quebrar":
+      return <FolhaQuebrar {...p} id={aberta.id} />;
     case "misogi":
       return (
         <Folha titulo="Editar o desafio" fechar={fechar}>
@@ -95,6 +101,7 @@ function FolhaMetas({
   hoje,
   mudar,
   fechar,
+  abrir,
 }: Props & Omit<Extract<FolhaAberta, { tipo: "metas" }>, "tipo">) {
   const titulo =
     tempo !== "dia"
@@ -105,9 +112,16 @@ function FolhaMetas({
   return (
     <Folha titulo={titulo} fechar={fechar}>
       {tempo === "dia" ? (
-        <MetasDoDia estado={estado} dia={dia} hoje={hoje} mudar={mudar} area={area} />
+        <>
+          {dia === hoje && paraQuebrar(estado, hoje).length > 0 && (
+            <button type="button" class="secundario" onClick={() => abrir({ tipo: "quebrar" })}>
+              Quebrar uma meta em dias
+            </button>
+          )}
+          <MetasDoDia estado={estado} dia={dia} hoje={hoje} mudar={mudar} area={area} />
+        </>
       ) : (
-        <ListaDoPeriodo estado={estado} periodo={periodoDe(tempo, dia)} hoje={hoje} mudar={mudar} />
+        <ListaDoPeriodo estado={estado} periodo={periodoDe(tempo, dia)} hoje={hoje} mudar={mudar} abrir={abrir} />
       )}
     </Folha>
   );

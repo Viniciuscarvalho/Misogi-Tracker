@@ -22,6 +22,13 @@ export const PERIODOS: [TipoPeriodo, string][] = [
   ["ano", "Ano"],
 ];
 
+export const NOME_DO_PERIODO: Record<TipoPeriodo, string> = {
+  mes: "mês",
+  trimestre: "trimestre",
+  semestre: "semestre",
+  ano: "ano",
+};
+
 export const NOME_DA_AREA: Record<Area, string> = {
   misogi: "Misogi",
   profissional: "Profissional",
