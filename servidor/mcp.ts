@@ -48,15 +48,32 @@ const PLANO = {
         },
       },
     },
+    fases: {
+      type: "array",
+      description:
+        "Os meses do plano, cada um com título e objetivo. Toda semana precisa começar dentro de uma fase, e só uma.",
+      items: {
+        type: "object",
+        required: ["periodo", "titulo", "inicio", "fim"],
+        properties: {
+          periodo: texto("mes-1 a mes-12. Liga a fase às metas com o mesmo período."),
+          titulo: texto("Até 60 caracteres."),
+          objetivo: texto("Uma frase sobre onde se quer chegar."),
+          inicio: texto("AAAA-MM-DD"),
+          fim: texto("AAAA-MM-DD"),
+        },
+      },
+    },
     metas: {
       type: "array",
-      description: "Metas de mês, trimestre, semestre ou ano.",
+      description: "O que fecha cada mês. Escreva cada texto de modo que faça sentido sozinho, começando por um verbo.",
       items: {
         type: "object",
         required: ["id", "periodo", "texto"],
         properties: {
           id: texto("Único no plano inteiro."),
           periodo: texto("mes-1 a mes-12, trimestre-1 a trimestre-4, semestre-1, semestre-2 ou ano-1."),
+          rotulo: texto('Tipo, como "Conversa" ou "Pronto quando".'),
           texto: texto("Até 300 caracteres."),
         },
       },

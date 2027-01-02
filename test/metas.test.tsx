@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/app";
 import { armazemLocal } from "../src/armazem";
 import type { Estado } from "../src/dominio";
+import { aplicarPlano } from "../src/plano";
 
 const estado: Estado = {
   versao: 1,
@@ -132,15 +133,21 @@ test("uma meta do ano aparece só no ano, e o avanço do mês marcado em Hoje n�
   expect(raiz.querySelectorAll('.por-area [aria-label$="completo"]')).toHaveLength(1);
 });
 
-test("escrever e marcar uma meta do dia direto em Hoje, e ir de Hoje para o período vazio", async () => {
+test("o passo do misogi escrito em Hoje marca o dia, e dá para ir de Hoje para o período vazio", async () => {
   await tocar("Hoje");
-  await escrever("Ler 10 páginas");
-  await tocar("Misogi");
-  await sair();
+  const passo = raiz.querySelector<HTMLInputElement>(".faixa-verde .nova input") as HTMLInputElement;
+  act(() => {
+    passo.value = "Ler 10 páginas";
+    passo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => {
+    passo.focus();
+    passo.blur();
+  });
   const lidas = () => JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").doDia;
   await vi.waitFor(() => expect(lidas()).toHaveLength(1));
   expect(lidas()[0]).toMatchObject({ texto: "Ler 10 páginas", area: "misogi" });
-  act(() => raiz.querySelector<HTMLInputElement>(".metas-de-hoje [type=checkbox]")?.click());
+  act(() => raiz.querySelector<HTMLInputElement>(".faixa-verde [type=checkbox]")?.click());
   await vi.waitFor(() => expect(lidas()[0].feitas).toHaveLength(1));
   expect(JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").diasMisogi).toEqual(lidas()[0].feitas);
   act(() => raiz.querySelectorAll<HTMLElement>(".por-periodo .texto")[2]?.click());
@@ -152,4 +159,33 @@ test("o endereço do plano cabe inteiro no campo", async () => {
   const c = raiz.querySelector<HTMLInputElement>('dialog input[type="url"]');
   // O campo comum corta em 80 caracteres; um endereço de Worker passa de 110.
   expect(c?.maxLength).toBeGreaterThanOrEqual(250);
+});
+
+test("a página do plano abre na semana de hoje e troca de semana", async () => {
+  const ano = estado.ano;
+  const semana = (m: string, id: string) => ({
+    inicio: `${ano}-${m}-01`,
+    fim: `${ano}-${m}-07`,
+    itens: [{ id, rotulo: "Estudo", texto: `Texto ${id}` }],
+  });
+  const plano = {
+    titulo: "Plano X",
+    area: "profissional" as const,
+    minimo: "",
+    fases: [],
+    semanas: [semana("01", "s1"), { ...semana("01", "s2"), inicio: `${ano}-01-08`, fim: `${ano}-01-14` }],
+    metas: [{ id: "m1", periodo: "mes-1", rotulo: "Resultado", texto: "Fechar o mês" }],
+    rotina: [],
+  };
+  act(() => render(null, raiz));
+  localStorage.setItem("misogi.v1", JSON.stringify(aplicarPlano(estado, { plano, feitos: [] })));
+  act(() => render(<App armazem={armazemLocal(localStorage)} />, raiz));
+  await vi.waitFor(() => expect(raiz.querySelector(".abas")).not.toBeNull());
+  await tocar("Metas");
+  expect(raiz.textContent).not.toContain("Fechar o mês");
+  await tocar("Plano X");
+  expect(raiz.textContent).toContain("Para fechar janeiro");
+  act(() => raiz.querySelectorAll<HTMLElement>(".semanas button")[1]?.click());
+  expect(raiz.textContent).toContain("Texto s2");
+  expect(raiz.textContent).not.toContain("Texto s1");
 });

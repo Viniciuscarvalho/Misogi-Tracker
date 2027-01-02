@@ -1,6 +1,6 @@
 /** Regras do Misogi. Tudo aqui é puro: sem relógio, sem tela e sem armazenamento. */
 
-import { idDaRotina, lerPlano, type Plano, rotinaDe, semanaDe } from "./plano";
+import { ehDoPlano, idDaRotina, lerPlano, type Plano, rotinaDe, semanaDe } from "./plano";
 
 /** Dia no formato AAAA-MM-DD, sempre no calendário local da pessoa. */
 export type Dia = string;
@@ -168,6 +168,8 @@ export const ehDoMes = (m: Meta): boolean => m.periodo.startsWith("mes-");
 export const mesAtual = (e: Estado, hoje: Dia): number =>
   anoDe(hoje) < e.ano ? 0 : anoDe(hoje) > e.ano ? 12 : mesDe(hoje);
 
+/** As metas da pessoa num período. As do plano aparecem na página dele, junto das semanas. */
+export const minhasMetasDe = (e: Estado, p: Periodo): Meta[] => metasDe(e, p).filter((m) => !ehDoPlano(m));
 /** As metas escritas para este período, e só elas: cada meta aparece apenas no seu tempo. */
 export const metasDe = (e: Estado, p: Periodo): Meta[] => e.metas.filter((m) => m.periodo === chavePeriodo(p));
 
@@ -273,21 +275,21 @@ export function proximaDaArea(
   e: Estado,
   area: Area,
   hoje: Dia,
-): { rotulo: string; texto: string; onde: "dia" | TipoPeriodo | null } | null {
+): { rotulo: string; texto: string; onde: "dia" | "plano" | TipoPeriodo | null } | null {
   if (anoDe(hoje) !== e.ano) return null;
   const doDia = metasDoDia(e, hoje).find((m) => m.area === area && !m.feitas.includes(hoje));
   if (doDia) return { rotulo: "Para hoje", texto: doDia.texto, onde: "dia" };
   const doPlano = e.plano?.area === area;
   const rotina = doPlano && rotinaAberta(e, hoje);
-  if (rotina) return { rotulo: "Para hoje", texto: rotina, onde: "dia" };
+  if (rotina) return { rotulo: "Para hoje", texto: rotina, onde: "plano" };
   const habito = habitosDoDia(e, hoje).find((i) => e.habitos[i]?.area === area && !marcaDe(e, hoje, i));
   // O hábito se marca ali mesmo, em Hoje: não há para onde ir.
   if (habito !== undefined) return { rotulo: "Hábito de hoje", texto: (e.habitos[habito] as Habito).nome, onde: null };
   const daSemana = doPlano && semanaAberta(e, hoje)?.itens[0];
-  if (daSemana) return { rotulo: "Para esta semana", texto: daSemana.texto, onde: "mes" };
+  if (daSemana) return { rotulo: "Para esta semana", texto: daSemana.texto, onde: "plano" };
   for (const tipo of Object.keys(MESES_POR) as TipoPeriodo[]) {
     const m = metasDe(e, periodoDe(tipo, hoje)).find((x) => x.area === area && !x.feita && !checada(x, mesDe(hoje)));
-    if (m) return { rotulo: ROTULO[tipo], texto: m.texto, onde: tipo };
+    if (m) return { rotulo: ROTULO[tipo], texto: m.texto, onde: ehDoPlano(m) ? "plano" : tipo };
   }
   return null;
 }

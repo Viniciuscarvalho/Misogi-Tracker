@@ -17,7 +17,7 @@ import {
   trimestreDe,
 } from "../dominio";
 import { lerLembrete } from "../lembrete";
-import { MetasDoMisogi } from "../metas";
+import { MetasDoMisogi, PassosDoMisogi } from "../metas";
 import { EtiquetaDaArea, Icone } from "../pecas";
 import { Personagem } from "../personagens";
 import { contar, diaCurto, mesCurto, numero, SEMANA } from "../textos";
@@ -78,7 +78,7 @@ export function CheckMisogi({ estado, dia, hoje, mudar }: Pick<TelaProps, "estad
         <span class="caixa">
           <Icone nome="hoje" />
         </span>
-        {feito ? `Feito ${quando}` : `Atuei no misogi ${quando}`}
+        {feito ? `Feito ${quando}` : `Fiz um pouco ${quando}`}
       </button>
       <p class="placar">
         <b>
@@ -117,6 +117,11 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
   const atual = trimestreDe(hoje) - 1;
   const ligadas = estado.metas.filter((m) => m.area === "misogi");
   const registros = [...estado.registros].sort((a, b) => b.dia.localeCompare(a.dia));
+  // O diário: cada passo cumprido, do mais novo para o mais antigo.
+  const diario = estado.doDia
+    .flatMap((m) => (m.area === "misogi" ? m.feitas.map((dia) => ({ dia, texto: m.texto, id: m.id })) : []))
+    .sort((a, b) => b.dia.localeCompare(a.dia))
+    .slice(0, 14);
   return (
     <main class="tela campo-verde">
       <header>
@@ -126,6 +131,7 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
       {anoDe(hoje) === estado.ano && (
         <section>
           <CheckMisogi estado={estado} dia={hoje} hoje={hoje} mudar={mudar} />
+          <PassosDoMisogi estado={estado} dia={hoje} hoje={hoje} mudar={mudar} />
           <button type="button" class="texto" onClick={() => abrir({ tipo: "lembrete" })}>
             Lembrete diário: {lembrete?.situacao === "ligado" ? `às ${lembrete.hora}` : "desligado"}
           </button>
@@ -136,6 +142,21 @@ export function TelaMisogi({ estado, hoje, mudar, abrir }: TelaProps) {
         <AnoEmRiscos estado={estado} hoje={hoje} />
         <p class="nota">Para corrigir um dia da última semana, toque nele em Hoje.</p>
       </section>
+      {diario.length > 0 && (
+        <section>
+          <h2>O que você já fez</h2>
+          <ul class="lista">
+            {diario.map((p) => (
+              <li key={p.id + p.dia}>
+                <span class="registro">
+                  <b>{p.texto}</b>
+                  <span>{diaCurto(p.dia)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section>
         <h2>Rumo ao total</h2>
         <Avanco estado={estado} hoje={hoje} />

@@ -2,7 +2,20 @@
  * Um plano com semanas, metas por período e rotina, escrito com o Claude. Vale no app e no servidor.
  * O que está feito é uma lista de ids: o de uma semana, o de uma meta ou `dia:AAAA-MM-DD`, para a rotina daquele dia.
  */
-import { AREAS, type Area, anoDe, type Dia, diaDaSemana, type Estado, ehDia, mesesDo, periodoDaChave } from "./dominio";
+import {
+  AREAS,
+  type Area,
+  anoDe,
+  type Dia,
+  diaDaSemana,
+  type Estado,
+  ehDia,
+  fimDoMes,
+  inicioDoMes,
+  mesDe,
+  mesesDo,
+  periodoDaChave,
+} from "./dominio";
 
 export interface ItemDoPlano {
   id: string;
@@ -19,7 +32,17 @@ export interface MetaDoPlano {
   id: string;
   /** Como nas metas: "mes-1", "trimestre-2", "semestre-1" ou "ano-1". */
   periodo: string;
+  rotulo: string;
   texto: string;
+}
+/** Um mês do plano, que pode começar ou terminar fora do mês do calendário. */
+export interface Fase {
+  /** O período das metas que fecham esta fase, como "mes-3". */
+  periodo: string;
+  titulo: string;
+  objetivo: string;
+  inicio: Dia;
+  fim: Dia;
 }
 export interface Rotina {
   /** 0 é domingo. */
@@ -31,6 +54,8 @@ export interface Plano {
   area: Area;
   /** O que já conta num dia ruim. Pode ficar vazio. */
   minimo: string;
+  /** Pode ficar vazia: aí cada mês do calendário é uma fase. */
+  fases: Fase[];
   semanas: Semana[];
   metas: MetaDoPlano[];
   rotina: Rotina[];
@@ -95,11 +120,33 @@ export function lerPlano(x: unknown): Plano {
   });
   const primeira = semanas[0];
   exigir(primeira, "plano.semanas: precisa de pelo menos uma semana.");
+  const fases = lista(p.fases ?? [], "plano.fases", 12).map((f, i) => {
+    const onde = `plano.fases[${i}]`;
+    const o = objeto(f, onde);
+    exigir(
+      typeof o.periodo === "string" && periodoDaChave(o.periodo)?.tipo === "mes",
+      `${onde}.periodo: use mes-1 a mes-12.`,
+    );
+    exigir(ehDia(o.inicio) && ehDia(o.fim) && o.inicio <= o.fim, `${onde}: início e fim precisam ser dias AAAA-MM-DD.`);
+    return {
+      periodo: o.periodo,
+      titulo: texto(o.titulo, `${onde}.titulo`, 60),
+      objetivo: texto(o.objetivo, `${onde}.objetivo`, 300, true),
+      inicio: o.inicio,
+      fim: o.fim,
+    };
+  });
+  const solta = semanas.find((s) => fases.filter((f) => f.inicio <= s.inicio && s.inicio <= f.fim).length !== 1);
+  exigir(
+    fases.length === 0 || !solta,
+    `plano.fases: a semana de ${solta?.inicio} precisa estar em uma fase, e só uma.`,
+  );
   exigir(anoDe(primeira.inicio) === anoDe(anterior), "plano.semanas: o plano precisa caber em um só ano.");
   return {
     titulo: texto(p.titulo, "plano.titulo", 60),
     area: p.area as Area,
     minimo: texto(p.minimo, "plano.minimo", 60, true),
+    fases,
     semanas,
     metas: lista(p.metas ?? [], "plano.metas", 100).map((m, i) => {
       const o = objeto(m, `plano.metas[${i}]`);
@@ -110,6 +157,7 @@ export function lerPlano(x: unknown): Plano {
       return {
         id: id(o.id, `plano.metas[${i}]`),
         periodo: o.periodo,
+        rotulo: texto(o.rotulo, `plano.metas[${i}].rotulo`, 30, true),
         texto: texto(o.texto, `plano.metas[${i}].texto`, 300),
       };
     }),
@@ -132,6 +180,23 @@ export const rotinaDe = (p: Plano, d: Dia): string | null =>
   d >= inicioDoPlano(p) && d <= fimDoPlano(p)
     ? (p.rotina.find((r) => r.dias.includes(diaDaSemana(d)))?.texto ?? null)
     : null;
+/** O plano mês a mês: cada fase com as posições das semanas que começam nela. */
+export function fasesDe(p: Plano): (Fase & { semanas: number[] })[] {
+  const fases =
+    p.fases.length > 0
+      ? p.fases
+      : [...new Set(p.semanas.map((s) => mesDe(s.inicio)))].map((mes) => ({
+          periodo: `mes-${mes}`,
+          titulo: "",
+          objetivo: "",
+          inicio: inicioDoMes(anoDe(inicioDoPlano(p)), mes),
+          fim: fimDoMes(anoDe(inicioDoPlano(p)), mes),
+        }));
+  return fases.map((f) => ({
+    ...f,
+    semanas: p.semanas.flatMap((s, i) => (f.inicio <= s.inicio && s.inicio <= f.fim ? [i] : [])),
+  }));
+}
 export const idDaRotina = (d: Dia): string => `dia:${d}`;
 
 /** Se o id existe no plano. Os de itens retirados ficam guardados, mas não contam. */
@@ -143,6 +208,7 @@ export function existe(p: Plano, id: string): boolean {
 // ---------- o plano dentro do estado do app ----------
 
 const PREFIXO = "plano:";
+export const idNasMetas = (id: string): string => PREFIXO + id;
 export const ehDoPlano = (m: { id: string }): boolean => m.id.startsWith(PREFIXO);
 
 /** Tudo o que está feito no plano, venha das semanas, da rotina ou das metas. */

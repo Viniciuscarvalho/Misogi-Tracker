@@ -2,7 +2,7 @@
 
 ## O que o app faz
 
-1. **Misogi:** um desafio por ano, com total e unidade (30 livros, 800 km, 10 etapas). Avanços são somados e comparados com o ritmo do ano. Além disso, um check por dia, separado dos hábitos, com o ano inteiro em 365 riscos.
+1. **Misogi:** um desafio por ano, com total e unidade (30 livros, 800 km, 10 etapas). Avanços são somados e comparados com o ritmo do ano. Além disso, um check por dia, separado dos hábitos, com o ano inteiro em 365 riscos. É o centro de Hoje: a pessoa escreve o passo do dia, e cumprir o passo marca o dia. Com o dia já marcado, o que ela escreve é o que fez. A aba Misogi guarda esses passos como um diário.
 2. **Quatro hábitos:** um por trimestre. O hábito novo se soma aos anteriores. Cada um tem meta do dia, mínimo viável, dias da semana, data de início e uma área: misogi ou outra. Marcar um hábito do misogi, mesmo no mínimo, marca também o dia dele. Nas outras áreas, conta só na obra da área.
 3. **Mínimo viável:** mantém a corrente e aparece separado do completo em todas as visões.
 4. **Seis mini-aventuras:** uma por bimestre.
@@ -11,7 +11,7 @@
 6. **Lembrete diário:** opcional, no horário escolhido, só se algo do dia estiver em aberto (misogi, hábitos, metas do dia e, no último dia de um período, as metas dele), no máximo um por dia. O texto nomeia o que falta e é montado no aparelho. Os textos encorajam, mudam a cada dia e nunca cobram. A opção fica sempre à vista em Misogi e diz o que falta quando não pode ser ligada.
 7. **Banner das áreas:** em Hoje, uma área por minuto. Cada marca vale uma peça da obra daquela área (12 peças por obra), e o banner diz onde atuar em seguida.
 8. **Versão nova:** o app procura ao voltar para a frente e troca sozinho, sem interromper quem escreve.
-9. **Plano com o Claude:** opcional. Um plano com semanas, metas por período e rotina entra pelo endereço dele, sem digitar nada. A rotina aparece nas metas do dia, a semana ganha um bloco próprio em "Metas por período" e as metas ficam no seu mês. Os checks vão para o servidor e as mudanças do Claude vêm ao abrir o app. Repetir não duplica, as metas da pessoa nunca mudam e tirar o plano o apaga do app e do servidor.
+9. **Plano com o Claude:** opcional. Um plano com semanas, metas por período e rotina entra pelo endereço dele, sem digitar nada. Ele tem página própria em Metas, separada das metas da pessoa: um mês por vez, com título e objetivo, uma aba por semana, a rotina de cada dia e o que fecha o mês. Em Hoje, um bloco só traz a rotina do dia e as entregas da semana. Os checks vão para o servidor e as mudanças do Claude vêm ao abrir o app. Repetir não duplica, as metas da pessoa nunca mudam e tirar o plano o apaga do app e do servidor.
 
 ## Critérios de sucesso
 

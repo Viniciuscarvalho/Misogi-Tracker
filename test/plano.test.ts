@@ -1,7 +1,25 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Planos } from "../servidor/index";
-import { type Estado, emAberto, lerEstado, marcarPlano, mudarMeta, novoEstado, pecasDaArea } from "../src/dominio";
-import { aplicarPlano, feitosDoPlano, lerPlano, type Plano, PlanoInvalido, rotinaDe, tirarPlano } from "../src/plano";
+import {
+  type Estado,
+  emAberto,
+  lerEstado,
+  marcarPlano,
+  minhasMetasDe,
+  mudarMeta,
+  novoEstado,
+  pecasDaArea,
+} from "../src/dominio";
+import {
+  aplicarPlano,
+  fasesDe,
+  feitosDoPlano,
+  lerPlano,
+  type Plano,
+  PlanoInvalido,
+  rotinaDe,
+  tirarPlano,
+} from "../src/plano";
 import { codigoDe, lerConexao, sincronizar } from "../src/sincronia";
 
 vi.mock("../build/worker/arquivos.js", () => ({ default: {} }));
@@ -10,11 +28,12 @@ const plano: Plano = {
   titulo: "Estudo",
   area: "profissional",
   minimo: "25 minutos",
+  fases: [],
   semanas: [
     { inicio: "2027-01-04", fim: "2027-01-10", itens: [{ id: "s1", rotulo: "Estudo", texto: "Ler o capítulo 1" }] },
     { inicio: "2027-01-11", fim: "2027-01-17", itens: [{ id: "s2", rotulo: "", texto: "Ler o capítulo 2" }] },
   ],
-  metas: [{ id: "m1", periodo: "mes-1", texto: "Resumo pronto" }],
+  metas: [{ id: "m1", periodo: "mes-1", rotulo: "", texto: "Resumo pronto" }],
   rotina: [{ dias: [1, 3], texto: "Exercícios" }],
 };
 const minha = { id: "x", area: null, periodo: "mes-1", texto: "Minha", feita: true, meses: [], desde: 1 };
@@ -198,4 +217,19 @@ test("o endereço colado vale com espaço, quebra de linha ou maiúsculas, e cor
   for (const t of [endereco, CODIGO, ` ${endereco.slice(0, 60)}\n${endereco.slice(60)}`, endereco.toUpperCase()])
     expect(codigoDe(t)).toBe(CODIGO);
   expect(codigoDe(endereco.slice(0, 70))).toBeNull();
+});
+
+test("cada semana aparece em um mês do plano, e só um, mesmo atravessando o calendário", () => {
+  // Sem fases, vale o calendário. É assim que abre um plano guardado antes delas.
+  const { fases: _, ...antigo } = plano;
+  expect(fasesDe(lerPlano(antigo)).map((f) => [f.periodo, f.semanas])).toEqual([["mes-1", [0, 1]]]);
+  const fase = (periodo: string, inicio: string, fim: string) => ({ periodo, titulo: "x", objetivo: "", inicio, fim });
+  const fases = [fase("mes-1", "2027-01-04", "2027-01-10"), fase("mes-2", "2027-01-11", "2027-02-28")];
+  expect(fasesDe(lerPlano({ ...plano, fases })).map((f) => f.semanas)).toEqual([[0], [1]]);
+  expect(() => lerPlano({ ...plano, fases: fases.slice(0, 1) })).toThrow(/semana de 2027-01-11/);
+});
+
+test("as metas do plano não se misturam com as da pessoa", () => {
+  const e = aplicarPlano(base(), { plano, feitos: [] });
+  expect(minhasMetasDe(e, { tipo: "mes", n: 1 })).toEqual([minha]);
 });

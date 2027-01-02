@@ -116,7 +116,7 @@ function Cartao({
         {area === "misogi" && !fezMisogi(estado, hoje) ? (
           <p class="banner-acao">
             <span>Para hoje</span>
-            <b>Marcar o dia, logo abaixo</b>
+            <b>Marcar o dia, logo acima</b>
           </p>
         ) : proxima?.onde === null ? (
           <p class="banner-acao">
