@@ -3,6 +3,7 @@ import { Pedra } from "./caminho";
 import {
   AREAS,
   type Area,
+  chavePeriodo,
   checada,
   checarDoDia,
   checarMeta,
@@ -15,14 +16,12 @@ import {
   type MetaDoDia,
   marcarPlano,
   mesAtual,
-  mesDe,
   mesesDo,
   metasDoDia,
   minhasMetasDe,
   mudarMeta,
   type Periodo,
   periodoDaChave,
-  periodoDe,
   porArea,
   situacaoDaArea,
   tirarDoDia,
@@ -31,7 +30,7 @@ import { Icone } from "./pecas";
 import { doDiaNoPlano, idDaRotina } from "./plano";
 import { LinhaDoPlano } from "./telas/plano";
 import type { TelaProps } from "./telas/tipos";
-import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
+import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, tituloDoPeriodo } from "./textos";
 
 type Props = Pick<TelaProps, "estado" | "mudar" | "hoje"> & { metas: Meta[] };
 
@@ -134,22 +133,19 @@ function LinhaDoDia({
   );
 }
 
-/**
- * As metas de um dia, com o campo para escrever outra. Em Metas aparecem todas e dá para apagar. Em Hoje, o misogi e
- * o plano têm lugar próprio e ficam fora desta lista.
- */
+/** As metas de um dia, com o campo para escrever outra. Aparece em Metas e na folha que Hoje abre. */
 export function MetasDoDia({
   estado,
   dia,
   hoje,
   mudar,
-  editavel = false,
-}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { dia: Dia; editavel?: boolean }) {
-  const [area, setArea] = useState<Area | null>(null);
+  area: inicial = null,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { dia: Dia; area?: Area | null }) {
+  const [area, setArea] = useState<Area | null>(inicial);
   const [repete, setRepete] = useState(false);
-  const metas = metasDoDia(estado, dia).filter((m) => editavel || m.area !== "misogi");
+  const metas = metasDoDia(estado, dia);
   const { plano } = estado;
-  const doPlano = editavel && plano && doDiaNoPlano(plano, dia);
+  const doPlano = plano && doDiaNoPlano(plano, dia);
   return (
     <ul class="lista">
       {doPlano && (
@@ -166,7 +162,7 @@ export function MetasDoDia({
         g.metas.map((m) => (
           <LinhaDoDia key={m.id} meta={m} dia={dia} hoje={hoje} mudar={mudar}>
             {/* Num dia que já passou, apagar uma meta que se repete levaria junto o que veio depois. */}
-            {editavel && (m.ate === m.desde || dia >= hoje) && (
+            {(m.ate === m.desde || dia >= hoje) && (
               <button
                 type="button"
                 class="apagar"
@@ -183,7 +179,6 @@ export function MetasDoDia({
         <NovaMeta
           area={area}
           escolher={setArea}
-          areas={editavel ? AREAS : AREAS.filter((a) => a !== "misogi")}
           repete={repete}
           repetir={setRepete}
           guardar={(texto) => {
@@ -197,69 +192,48 @@ export function MetasDoDia({
   );
 }
 
-/** Em Hoje: cada meta só no seu período. O quadrado conclui, como em Metas; o círculo marca o avanço do mês. */
-export function MetasPorPeriodo({
+/** As metas de um período, com o campo para escrever outra. Aparece em Metas e na folha que Hoje abre. */
+export function ListaDoPeriodo({
   estado,
-  dia,
+  periodo,
   mudar,
-  verMetas,
-}: Pick<TelaProps, "estado" | "mudar" | "verMetas"> & { dia: Dia }) {
-  const mes = mesDe(dia);
+  hoje,
+}: Pick<TelaProps, "estado" | "mudar" | "hoje"> & { periodo: Periodo }) {
+  const [area, setArea] = useState<Area | null>(null);
+  const chave = chavePeriodo(periodo);
   return (
-    <>
-      {PERIODOS.map(([tipo, nome]) => {
-        const p = periodoDe(tipo, dia);
-        const metas = minhasMetasDe(estado, p);
-        const titulo = tituloDoPeriodo(p, estado.ano);
-        return (
-          <div key={tipo} class="por-periodo">
-            <h3>
-              {tipo === "ano" || tipo === "mes" ? `${nome}: ${titulo.toLowerCase()}` : titulo}
-              {metas.length > 0 && (
-                <span>
-                  {metas.filter((m) => m.feita).length} de {metas.length}
-                </span>
-              )}
-            </h3>
-            {metas.length > 0 ? (
-              <ul class="lista">
-                {porArea(metas).flatMap((g) =>
-                  g.metas.map((m) => (
-                    <li key={m.id}>
-                      <Linha meta={m} mudar={mudar}>
-                        <small>{m.area && NOME_DA_AREA[m.area]}</small>
-                        {tipo !== "mes" && !m.feita && (
-                          <button
-                            type="button"
-                            class="avancei"
-                            aria-pressed={checada(m, mes)}
-                            onClick={() => mudar((e) => checarMeta(e, m.id, mes))}
-                          >
-                            <svg viewBox="-10 -10 20 20" aria-hidden="true">
-                              <Pedra situacao={checada(m, mes) ? "completo" : "vazio"} r={8.5} />
-                            </svg>
-                            Avancei em {nomeDoMes(mes)}
-                          </button>
-                        )}
-                      </Linha>
-                    </li>
-                  )),
-                )}
-              </ul>
-            ) : (
-              <button type="button" class="texto" onClick={() => verMetas(tipo)}>
-                Escrever a primeira meta
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </>
+    <ul class="lista">
+      <MetasEditaveis estado={estado} metas={minhasMetasDe(estado, periodo)} mudar={mudar} hoje={hoje} />
+      <li>
+        <NovaMeta
+          key={chave}
+          area={area}
+          escolher={setArea}
+          guardar={(t) =>
+            mudar((e) => ({
+              ...e,
+              metas: [
+                ...e.metas,
+                {
+                  id: crypto.randomUUID(),
+                  periodo: chave,
+                  area,
+                  texto: t,
+                  feita: false,
+                  meses: [],
+                  desde: Math.max(1, mesAtual(e, hoje)),
+                },
+              ],
+            }))
+          }
+        />
+      </li>
+    </ul>
   );
 }
 
-/** Em Metas: dá para trocar a área e apagar. */
-export function MetasEditaveis({ estado, metas, mudar, hoje }: Props) {
+/** Dá para trocar a área e apagar. */
+function MetasEditaveis({ estado, metas, mudar, hoje }: Props) {
   return (
     <>
       {porArea(metas).flatMap((g) =>
@@ -414,7 +388,6 @@ export function AvancoPorArea({ estado, periodo, hoje }: { estado: Estado; perio
 export function NovaMeta({
   area = null,
   escolher,
-  areas = AREAS,
   rotulo,
   guardar,
   repete,
@@ -423,7 +396,6 @@ export function NovaMeta({
   area?: Area | null;
   /** Sem ela, não há área para escolher. */
   escolher?: (a: Area | null) => void;
-  areas?: readonly Area[];
   /** A pergunta que o campo faz. */
   rotulo?: string;
   guardar: (texto: string) => void;
@@ -482,7 +454,7 @@ export function NovaMeta({
       </div>
       {escolher && (
         <div class="areas" role="group" aria-label="Área da nova meta">
-          {areas.map((a) => (
+          {AREAS.map((a) => (
             <button
               type="button"
               key={a}

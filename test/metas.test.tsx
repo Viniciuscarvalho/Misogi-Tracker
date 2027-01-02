@@ -122,8 +122,9 @@ test("uma meta do ano aparece só no ano, e o avanço do mês marcado em Hoje n�
   await escrever("Correr 300 km");
   await sair();
   await tocar("Hoje");
+  await tocar("Ano");
   await act(() => {
-    raiz.querySelector<HTMLElement>(".metas-do-mes .avancei")?.click();
+    raiz.querySelector<HTMLElement>(".placa .avanco")?.click();
   });
   const mes = new Date().getMonth() + 1;
   expect(guardadas()).toMatchObject([{ meses: [mes], feita: false, desde: mes }]);
@@ -134,25 +135,66 @@ test("uma meta do ano aparece só no ano, e o avanço do mês marcado em Hoje n�
   expect(raiz.querySelectorAll('.por-area [aria-label$="completo"]')).toHaveLength(1);
 });
 
-test("o passo do misogi escrito em Hoje marca o dia, e dá para ir de Hoje para o período vazio", async () => {
+const guardado = () => JSON.parse(localStorage.getItem("misogi.v1") ?? "{}") as Estado;
+const abrirCom = async (e: Estado) => {
+  act(() => render(null, raiz));
+  localStorage.setItem("misogi.v1", JSON.stringify(e));
+  act(() => render(<App armazem={armazemLocal(localStorage)} />, raiz));
+  await vi.waitFor(() => expect(raiz.querySelector(".abas")).not.toBeNull());
+};
+const placa = (texto: string) =>
+  [...raiz.querySelectorAll<HTMLElement>(".placa")].find((p) => p.textContent?.includes(texto)) as HTMLElement;
+
+test("o passo do misogi escrito no portal vira placa, e tocar nela marca o dia", async () => {
   await tocar("Hoje");
-  const passo = raiz.querySelector<HTMLInputElement>(".faixa-verde .nova input") as HTMLInputElement;
-  act(() => {
-    passo.value = "Ler 10 páginas";
-    passo.dispatchEvent(new Event("input", { bubbles: true }));
+  act(() => placa("Qual é o passo de hoje?").querySelector("button")?.click());
+  await escrever("Ler 10 páginas");
+  await sair();
+  await vi.waitFor(() => expect(guardado().doDia).toHaveLength(1));
+  expect(guardado().doDia[0]).toMatchObject({ texto: "Ler 10 páginas", area: "misogi", feitas: [] });
+  act(() => placa("Ler 10 páginas").querySelector("button")?.click());
+  await vi.waitFor(() => expect(guardado().diasMisogi).toHaveLength(1));
+  expect(guardado().doDia[0]?.feitas).toEqual(guardado().diasMisogi);
+  expect(raiz.querySelector(".tabuleta")?.getAttribute("aria-pressed")).toBe("true");
+});
+
+test("no portal, cada período mostra só as suas metas, e o vazio convida a escrever no período certo", async () => {
+  const meta = (id: string, periodo: string, texto: string) => ({
+    id,
+    area: null,
+    periodo,
+    texto,
+    feita: false,
+    meses: [],
+    desde: 1,
   });
-  act(() => {
-    passo.focus();
-    passo.blur();
-  });
-  const lidas = () => JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").doDia;
-  await vi.waitFor(() => expect(lidas()).toHaveLength(1));
-  expect(lidas()[0]).toMatchObject({ texto: "Ler 10 páginas", area: "misogi" });
-  act(() => raiz.querySelector<HTMLInputElement>(".faixa-verde [type=checkbox]")?.click());
-  await vi.waitFor(() => expect(lidas()[0].feitas).toHaveLength(1));
-  expect(JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").diasMisogi).toEqual(lidas()[0].feitas);
-  act(() => raiz.querySelectorAll<HTMLElement>(".por-periodo .texto")[2]?.click());
-  expect(raiz.querySelector('.segmentos [aria-pressed="true"]')?.textContent).toBe("Semestre");
+  await abrirCom({ ...estado, metas: [meta("a", "ano-1", "Correr 300 km")] });
+  expect(placa("Correr 300 km")).toBeUndefined();
+  await tocar("Ano");
+  act(() => placa("Correr 300 km").querySelector("button")?.click());
+  expect(guardadas()).toMatchObject([{ feita: true }]);
+  await tocar("Sem");
+  act(() => placa("Escrever a primeira meta").querySelector("button")?.click());
+  await escrever("Guardar dinheiro");
+  await sair();
+  expect(guardadas()[1]).toMatchObject({ texto: "Guardar dinheiro", periodo: expect.stringMatching(/^semestre-/) });
+});
+
+test("o hábito se marca completo ou mínimo na própria placa", async () => {
+  const habito = {
+    nome: "Estudar",
+    area: "pessoal" as const,
+    meta: "30 min",
+    minimo: "5 min",
+    agendas: [{ desde: `${estado.ano}-01-01`, dias: [0, 1, 2, 3, 4, 5, 6] }],
+  };
+  await abrirCom({ ...estado, habitos: [habito, null, null, null] });
+  await tocar("Mínimo5 min");
+  expect(Object.values(guardado().marcas)).toEqual([{ 0: "minimo" }]);
+  await tocar("Completo30 min");
+  expect(Object.values(guardado().marcas)).toEqual([{ 0: "completo" }]);
+  await tocar("Completo30 min");
+  expect(guardado().marcas).toEqual({});
 });
 
 test("o endereço do plano cabe inteiro no campo", async () => {
