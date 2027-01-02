@@ -613,6 +613,16 @@ button.banner-acao b {
   width: 100%;
   font-size: 15px;
 }
+/* Dentro da linha, mas fora do rótulo: tocar no link não marca o dia. */
+.do-plano a {
+  display: block;
+  width: fit-content;
+  margin-left: 38px;
+  padding: 10px 0;
+  color: var(--verde);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
 .fase h2 {
   margin: 6px 0;
 }

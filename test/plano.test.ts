@@ -12,12 +12,12 @@ import {
 } from "../src/dominio";
 import {
   aplicarPlano,
+  doDiaNoPlano,
   fasesDe,
   feitosDoPlano,
   lerPlano,
   type Plano,
   PlanoInvalido,
-  rotinaDe,
   tirarPlano,
 } from "../src/plano";
 import { codigoDe, lerConexao, sincronizar } from "../src/sincronia";
@@ -35,6 +35,7 @@ const plano: Plano = {
   ],
   metas: [{ id: "m1", periodo: "mes-1", rotulo: "", texto: "Resumo pronto" }],
   rotina: [{ dias: [1, 3], texto: "Exercícios" }],
+  missoes: [],
 };
 const minha = { id: "x", area: null, periodo: "mes-1", texto: "Minha", feita: true, meses: [], desde: 1 };
 const base = (): Estado => ({
@@ -72,11 +73,8 @@ test("o plano de outro ano não entra, e um plano estragado não derruba os outr
 });
 
 test("a rotina só vale dentro do plano, abre o dia e soma na área", () => {
-  expect([rotinaDe(plano, "2027-01-01"), rotinaDe(plano, "2027-01-04"), rotinaDe(plano, "2027-01-05")]).toEqual([
-    null,
-    "Exercícios",
-    null,
-  ]);
+  const textos = ["2027-01-01", "2027-01-04", "2027-01-05"].map((d) => doDiaNoPlano(plano, d)?.texto);
+  expect(textos).toEqual([undefined, "Exercícios", undefined]);
   const e = aplicarPlano(base(), { plano, feitos: [] });
   expect(emAberto(e, "2027-01-04").itens).toEqual(["Exercícios"]);
   const feita = marcarPlano(e, "dia:2027-01-04");
@@ -232,4 +230,32 @@ test("cada semana aparece em um mês do plano, e só um, mesmo atravessando o ca
 test("as metas do plano não se misturam com as da pessoa", () => {
   const e = aplicarPlano(base(), { plano, feitos: [] });
   expect(minhasMetasDe(e, { tipo: "mes", n: 1 })).toEqual([minha]);
+});
+
+test("a missão do dia é o check do dia, com a rotina depois, e mantém o que já foi marcado", () => {
+  const links = [{ titulo: "Vídeo", url: "https://exemplo.com/v" }];
+  const com = lerPlano({ ...plano, missoes: [{ dia: "2027-01-04", texto: "Ver o vídeo", links }] });
+  expect(doDiaNoPlano(com, "2027-01-04")).toEqual({ texto: "Ver o vídeo", links, depois: "Exercícios" });
+  expect(doDiaNoPlano(com, "2027-01-06")).toEqual({ texto: "Exercícios", links: [], depois: null });
+  const e = aplicarPlano(base(), { plano: com, feitos: [] });
+  expect(emAberto(e, "2027-01-04").itens).toEqual(["Ver o vídeo"]);
+  const marcado = marcarPlano(aplicarPlano(base(), { plano, feitos: [] }), "dia:2027-01-04");
+  expect(feitosDoPlano(aplicarPlano(marcado, { plano: com, feitos: feitosDoPlano(marcado) }))).toEqual([
+    "dia:2027-01-04",
+  ]);
+  // Um plano guardado antes das missões continua abrindo.
+  const { missoes: _, ...antigo } = plano;
+  expect(lerPlano(antigo)).toEqual(plano);
+});
+
+test("uma missão fora do plano, repetida ou com link que não é https é recusada", () => {
+  const com =
+    (...missoes: object[]) =>
+    () =>
+      lerPlano({ ...plano, missoes });
+  const m = { dia: "2027-01-04", texto: "x" };
+  expect(com({ ...m, dia: "2027-02-01" })).toThrow(/missoes\[0\]\.dia/);
+  expect(com(m, m)).toThrow(/já tem missão/);
+  for (const url of ["javascript:alert(1)", "http://exemplo.com", "https://"])
+    expect(com({ ...m, links: [{ titulo: "x", url }] })).toThrow(/https/);
 });

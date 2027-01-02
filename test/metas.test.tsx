@@ -176,6 +176,9 @@ test("a página do plano abre na semana de hoje e troca de semana", async () => 
     semanas: [semana("01", "s1"), { ...semana("01", "s2"), inicio: `${ano}-01-08`, fim: `${ano}-01-14` }],
     metas: [{ id: "m1", periodo: "mes-1", rotulo: "Resultado", texto: "Fechar o mês" }],
     rotina: [],
+    missoes: [
+      { dia: `${ano}-01-01`, texto: "Ver o vídeo um", links: [{ titulo: "Vídeo um", url: "https://exemplo.com/1" }] },
+    ],
   };
   act(() => render(null, raiz));
   localStorage.setItem("misogi.v1", JSON.stringify(aplicarPlano(estado, { plano, feitos: [] })));
@@ -185,6 +188,8 @@ test("a página do plano abre na semana de hoje e troca de semana", async () => 
   expect(raiz.textContent).not.toContain("Fechar o mês");
   await tocar("Plano X");
   expect(raiz.textContent).toContain("Para fechar janeiro");
+  expect(raiz.querySelector('.do-plano a[href="https://exemplo.com/1"]')?.closest("label")).toBeNull();
+  expect(raiz.textContent).toContain("Ver o vídeo um");
   act(() => raiz.querySelectorAll<HTMLElement>(".semanas button")[1]?.click());
   expect(raiz.textContent).toContain("Texto s2");
   expect(raiz.textContent).not.toContain("Texto s1");

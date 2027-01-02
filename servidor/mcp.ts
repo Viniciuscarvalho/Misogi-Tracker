@@ -90,6 +90,28 @@ const PLANO = {
         },
       },
     },
+    missoes: {
+      type: "array",
+      description:
+        "O que fazer em um dia certo, no máximo uma por dia. É o check do dia; a rotina daquele dia aparece abaixo, como o que vem depois.",
+      items: {
+        type: "object",
+        required: ["dia", "texto"],
+        properties: {
+          dia: texto("AAAA-MM-DD, dentro de uma semana do plano."),
+          texto: texto("Até 300 caracteres. Precisa fazer sentido sozinho e começar por um verbo."),
+          links: {
+            type: "array",
+            description: "Até 5, como vídeos e artigos.",
+            items: {
+              type: "object",
+              required: ["titulo", "url"],
+              properties: { titulo: texto("Até 80 caracteres."), url: texto("Começa com https://.") },
+            },
+          },
+        },
+      },
+    },
   },
 };
 
@@ -113,7 +135,7 @@ const FERRAMENTAS = [
     name: "marcar",
     title: "Marcar como feito",
     description:
-      "Marca ou desmarca itens. Use o id de um item de semana ou de uma meta. Para a rotina de um dia, use dia:AAAA-MM-DD.",
+      "Marca ou desmarca itens. Use o id de um item de semana ou de uma meta. Para a missão ou a rotina de um dia, use dia:AAAA-MM-DD.",
     inputSchema: {
       type: "object",
       required: ["ids", "feito"],

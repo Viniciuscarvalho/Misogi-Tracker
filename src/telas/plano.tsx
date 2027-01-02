@@ -2,14 +2,15 @@ import { useState } from "preact/hooks";
 import { type Dia, type Estado, fezDoPlano, intervalo, marcarPlano, mudarMeta, periodoDaChave } from "../dominio";
 import { Icone, Passagem } from "../pecas";
 import {
+  doDiaNoPlano,
   type Fase,
   fasesDe,
   fimDoPlano,
   idDaRotina,
   idNasMetas,
   inicioDoPlano,
+  type Missao,
   type Plano,
-  rotinaDe,
   semanaDe,
 } from "../plano";
 import { diaCurto, diaLongo, tituloDoPeriodo } from "../textos";
@@ -25,6 +26,7 @@ export function LinhaDoPlano({
   feito,
   marcar,
   futuro = false,
+  links = [],
 }: {
   rotulo?: string;
   texto: string;
@@ -32,6 +34,7 @@ export function LinhaDoPlano({
   feito: boolean;
   marcar: () => void;
   futuro?: boolean;
+  links?: Missao["links"];
 }) {
   return (
     <li>
@@ -43,6 +46,11 @@ export function LinhaDoPlano({
             {texto}
           </span>
         </label>
+        {links.map((l) => (
+          <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">
+            {l.titulo}
+          </a>
+        ))}
         {nota && <small>{nota}</small>}
       </div>
     </li>
@@ -54,6 +62,9 @@ const nomeDaFase = (f: Fase, ano: number) => {
   return p ? tituloDoPeriodo(p, ano) : "";
 };
 const semMinimo = (p: Plano) => (p.minimo ? `No mínimo, ${p.minimo}` : undefined);
+
+/** A missão é o mínimo do dia, então a nota mostra o que vem depois. Na rotina, mostra o mínimo. */
+const notaDoDia = (p: Plano, x: { depois: string | null }) => (x.depois ? `Depois: ${x.depois}` : semMinimo(p));
 
 /** Em Hoje: o que o plano pede hoje e nesta semana, num lugar só. O resto fica na página dele. */
 export function PlanoEmHoje({
@@ -67,7 +78,7 @@ export function PlanoEmHoje({
   if (!plano || dia > fimDoPlano(plano)) return null;
   const i = semanaDe(plano, dia);
   const semana = plano.semanas[i];
-  const rotina = rotinaDe(plano, dia);
+  const doDia = doDiaNoPlano(plano, dia);
   const id = idDaRotina(dia);
   return (
     <section class="plano-em-hoje">
@@ -79,11 +90,12 @@ export function PlanoEmHoje({
       </p>
       {semana && (
         <ul class="lista">
-          {rotina && (
+          {doDia && (
             <LinhaDoPlano
               rotulo={dia === hoje ? "Hoje" : diaCurto(dia)}
-              texto={rotina}
-              nota={semMinimo(plano)}
+              texto={doDia.texto}
+              links={doDia.links}
+              nota={notaDoDia(plano, doDia)}
               feito={fezDoPlano(estado, id)}
               marcar={() => mudar((e) => marcarPlano(e, id))}
             />
@@ -210,8 +222,8 @@ function Semana({ estado, plano, i, hoje, mudar }: Muda & { estado: Estado; plan
   const s = plano.semanas[i];
   if (!s) return null;
   const dias = intervalo(s.inicio, s.fim).flatMap((d) => {
-    const texto = rotinaDe(plano, d);
-    return texto ? [{ d, texto }] : [];
+    const x = doDiaNoPlano(plano, d);
+    return x ? [{ d, x }] : [];
   });
   return (
     <>
@@ -241,11 +253,13 @@ function Semana({ estado, plano, i, hoje, mudar }: Muda & { estado: Estado; plan
             <span>{semMinimo(plano)}</span>
           </h3>
           <ul class="lista">
-            {dias.map(({ d, texto }) => (
+            {dias.map(({ d, x }) => (
               <LinhaDoPlano
                 key={d}
                 rotulo={d === hoje ? "Hoje" : diaLongo(d).split(",")[0]}
-                texto={texto}
+                texto={x.texto}
+                links={x.links}
+                nota={x.depois ? `Depois: ${x.depois}` : undefined}
                 feito={fezDoPlano(estado, idDaRotina(d))}
                 marcar={() => mudar((e) => marcarPlano(e, idDaRotina(d)))}
                 futuro={d > hoje}

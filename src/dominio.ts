@@ -1,6 +1,6 @@
 /** Regras do Misogi. Tudo aqui é puro: sem relógio, sem tela e sem armazenamento. */
 
-import { ehDoPlano, idDaRotina, lerPlano, type Plano, rotinaDe, semanaDe } from "./plano";
+import { doDiaNoPlano, ehDoPlano, idDaRotina, lerPlano, type Plano, semanaDe } from "./plano";
 
 /** Dia no formato AAAA-MM-DD, sempre no calendário local da pessoa. */
 export type Dia = string;
@@ -251,7 +251,7 @@ export function marcarPlano(e: Estado, id: string): Estado {
 }
 export const fezDoPlano = (e: Estado, id: string): boolean => e.plano?.feitos.includes(id) ?? false;
 const rotinaAberta = (e: Estado, d: Dia): string | null =>
-  e.plano && !fezDoPlano(e, idDaRotina(d)) ? rotinaDe(e.plano, d) : null;
+  e.plano && !fezDoPlano(e, idDaRotina(d)) ? (doDiaNoPlano(e.plano, d)?.texto ?? null) : null;
 /** O que falta na semana do plano em que o dia cai. */
 const semanaAberta = (e: Estado, d: Dia) => {
   const semana = e.plano?.semanas[semanaDe(e.plano, d)];

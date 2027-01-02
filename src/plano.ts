@@ -49,6 +49,12 @@ export interface Rotina {
   dias: number[];
   texto: string;
 }
+/** O que fazer num dia certo. Toma o lugar da rotina como o check do dia, e a rotina vira o que vem depois. */
+export interface Missao {
+  dia: Dia;
+  texto: string;
+  links: { titulo: string; url: string }[];
+}
 export interface Plano {
   titulo: string;
   area: Area;
@@ -59,6 +65,8 @@ export interface Plano {
   semanas: Semana[];
   metas: MetaDoPlano[];
   rotina: Rotina[];
+  /** Pode ficar vazia: aí vale só a rotina. */
+  missoes: Missao[];
 }
 export interface PlanoGuardado {
   plano: Plano;
@@ -142,6 +150,31 @@ export function lerPlano(x: unknown): Plano {
     `plano.fases: a semana de ${solta?.inicio} precisa estar em uma fase, e só uma.`,
   );
   exigir(anoDe(primeira.inicio) === anoDe(anterior), "plano.semanas: o plano precisa caber em um só ano.");
+  const dias = new Set<string>();
+  const missoes = lista(p.missoes ?? [], "plano.missoes", 366).map((m, i) => {
+    const onde = `plano.missoes[${i}]`;
+    const o = objeto(m, onde);
+    const { dia } = o;
+    exigir(
+      ehDia(dia) && semanas.some((s) => s.inicio <= dia && dia <= s.fim),
+      `${onde}.dia: use AAAA-MM-DD, dentro de uma semana do plano.`,
+    );
+    exigir(!dias.has(dia), `${onde}.dia: ${dia} já tem missão.`);
+    dias.add(dia);
+    return {
+      dia,
+      texto: texto(o.texto, `${onde}.texto`, 300),
+      links: lista(o.links ?? [], `${onde}.links`, 5).map((l, j) => {
+        const { titulo, url } = objeto(l, `${onde}.links[${j}]`);
+        // Só https: um endereço "javascript:" rodaria dentro do app.
+        exigir(
+          typeof url === "string" && url.length <= 500 && /^https:\/\//.test(url) && URL.canParse(url),
+          `${onde}.links[${j}].url: use um endereço https://.`,
+        );
+        return { titulo: texto(titulo, `${onde}.links[${j}].titulo`, 80), url };
+      }),
+    };
+  });
   return {
     titulo: texto(p.titulo, "plano.titulo", 60),
     area: p.area as Area,
@@ -170,16 +203,27 @@ export function lerPlano(x: unknown): Plano {
       );
       return { dias: dias as number[], texto: texto(o.texto, `plano.rotina[${i}].texto`, 200) };
     }),
+    missoes,
   };
 }
 
 export const inicioDoPlano = (p: Plano): Dia => (p.semanas[0] as Semana).inicio;
 export const fimDoPlano = (p: Plano): Dia => (p.semanas.at(-1) as Semana).fim;
 export const semanaDe = (p: Plano, d: Dia): number => p.semanas.findIndex((s) => s.inicio <= d && d <= s.fim);
-export const rotinaDe = (p: Plano, d: Dia): string | null =>
+const rotinaDe = (p: Plano, d: Dia): string | null =>
   d >= inicioDoPlano(p) && d <= fimDoPlano(p)
     ? (p.rotina.find((r) => r.dias.includes(diaDaSemana(d)))?.texto ?? null)
     : null;
+/** O que o plano pede num dia: a missão dele ou, sem missão, a rotina. */
+export function doDiaNoPlano(
+  p: Plano,
+  d: Dia,
+): { texto: string; links: Missao["links"]; depois: string | null } | null {
+  const missao = p.missoes.find((m) => m.dia === d);
+  const rotina = rotinaDe(p, d);
+  if (missao) return { texto: missao.texto, links: missao.links, depois: rotina };
+  return rotina ? { texto: rotina, links: [], depois: null } : null;
+}
 /** O plano mês a mês: cada fase com as posições das semanas que começam nela. */
 export function fasesDe(p: Plano): (Fase & { semanas: number[] })[] {
   const fases =
@@ -201,7 +245,7 @@ export const idDaRotina = (d: Dia): string => `dia:${d}`;
 
 /** Se o id existe no plano. Os de itens retirados ficam guardados, mas não contam. */
 export function existe(p: Plano, id: string): boolean {
-  if (id.startsWith("dia:")) return ehDia(id.slice(4)) && rotinaDe(p, id.slice(4)) !== null;
+  if (id.startsWith("dia:")) return ehDia(id.slice(4)) && doDiaNoPlano(p, id.slice(4)) !== null;
   return p.metas.some((m) => m.id === id) || p.semanas.some((s) => s.itens.some((i) => i.id === id));
 }
 
