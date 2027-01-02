@@ -4,7 +4,7 @@ import { type Dia, diaLocal, type Estado } from "./dominio";
 import { Folhas, Restaurar } from "./folhas";
 import { atualizar, reafirmar } from "./lembrete";
 import { Folha, Icone, Passagem } from "./pecas";
-import { feitosDoPlano } from "./plano";
+import { feitosDoPlano, fimDoPlano, inicioDoPlano } from "./plano";
 import { esquecerConexao, lerConexao, sincronizar } from "./sincronia";
 import { Aventuras } from "./telas/aventuras";
 import { Hoje } from "./telas/hoje";
@@ -73,9 +73,11 @@ export function App({ armazem }: { armazem: Armazem }) {
 
   // O plano conversa com o servidor ao abrir, ao voltar para a frente e pouco depois de um check dele.
   const pronto = estado !== null;
+  // O plano pode mudar de datas na sincronização: o aviso dele no servidor acompanha.
+  const prazo = estado?.plano && `${inicioDoPlano(estado.plano)} ${fimDoPlano(estado.plano)}`;
   useEffect(() => {
     if (atual.current) reafirmar(atual.current).catch(() => {});
-  }, [pronto]);
+  }, [pronto, prazo]);
   const checks = estado ? feitosDoPlano(estado).join() : "";
   useEffect(() => {
     if (!pronto || !lerConexao()) return;
