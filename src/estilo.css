@@ -624,18 +624,18 @@ button.banner-acao b {
   gap: 0 12px;
   margin: 0;
 }
-.placar-do-plano > div {
+.blocos {
   display: flex;
   gap: 4px;
   margin: 8px 0;
 }
-.placar-do-plano i {
+.blocos i {
   flex: 1 1 0;
   height: 22px;
   border: 2px solid var(--tinta);
   transition: background-color 0.2s;
 }
-.placar-do-plano .feito {
+.blocos .feito {
   border-color: var(--verde);
   background: var(--verde);
 }
@@ -659,6 +659,147 @@ button.banner-acao b {
 .vida.cheia .icone {
   fill: var(--verde);
   stroke: var(--verde);
+}
+/* a subida da semana: os degraus são desenho; os toques são botões por cima */
+.subida {
+  margin-top: 10px;
+}
+.palco > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.degrau path {
+  fill: var(--papel);
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition: fill 0.2s;
+}
+.degrau text {
+  font-size: 15px;
+  font-weight: 700;
+}
+.degrau.agora path {
+  fill: #fff;
+}
+.degrau.agora text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.degrau.feito path {
+  fill: var(--verde);
+}
+.degrau.feito text {
+  fill: #fff;
+}
+.degrau .salvo {
+  fill: var(--verde);
+  stroke: var(--verde);
+}
+/* Altura de duas linhas: trocar de fala quase nunca empurra a página. */
+.balao {
+  display: grid;
+  align-content: end;
+  min-height: 68px;
+}
+.placar-do-plano .balao p {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: 2.5px solid var(--tinta);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.balao {
+  position: relative;
+}
+.balao::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: clamp(14px, calc(var(--de) - 7px), calc(100% - 30px));
+  width: 13px;
+  height: 13px;
+  border: solid var(--tinta);
+  border-width: 0 2.5px 2.5px 0;
+  background: #fff;
+  rotate: 45deg;
+  transition: left 0.42s var(--chegar);
+}
+.palco {
+  position: relative;
+  margin-top: 12px;
+}
+.partida {
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+}
+.toque,
+.chefe,
+.heroi {
+  position: absolute;
+  padding: 0;
+}
+.toque {
+  inset-block: 0;
+}
+.chefe span,
+.heroi span {
+  display: block;
+}
+.chefe {
+  right: 0;
+}
+.daruma {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.heroi {
+  width: 17%;
+  translate: -50% 0;
+  transition:
+    left 0.42s var(--chegar),
+    bottom 0.42s var(--chegar);
+}
+.de-pe {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+/* No tamanho de um degrau, o traço de 4 da turma sumiria. */
+.de-pe [stroke-width="4"] {
+  stroke-width: 9px;
+}
+.balanco {
+  transform-origin: 50% 100%;
+  animation: balanco 0.6s var(--chegar);
+}
+@keyframes balanco {
+  20% {
+    transform: rotate(-16deg);
+  }
+  55% {
+    transform: rotate(9deg);
+  }
+}
+.olho {
+  animation: surgir 0.4s;
+}
+.voto {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.voto .daruma {
+  width: 72px;
+}
+.premio.ganho .turma {
+  margin-bottom: 18px;
 }
 .premio {
   padding: 20px 0 6px;
@@ -1708,6 +1849,8 @@ body:has(dialog[open]) {
   button:active:not(:disabled) {
     transform: none;
   }
+  .heroi,
+  .balao::after,
   .banner-vez {
     transition: none;
   }

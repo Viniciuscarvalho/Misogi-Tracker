@@ -219,7 +219,7 @@ test("a página do plano abre na semana de hoje e troca de semana", async () => 
     premio.dispatchEvent(new Event("input", { bubbles: true }));
   });
   avisar(raiz.querySelector("dialog form") as HTMLFormElement, "submit");
-  expect(raiz.textContent).toContain("Jantar fora. Liberado quando");
+  expect(raiz.textContent).toContain("Prêmio: Jantar fora.");
   const chefao = [...raiz.querySelectorAll("label")].find((l) => l.textContent?.includes("Fechar o mês"));
   act(() => chefao?.querySelector("input")?.click());
   expect(raiz.textContent).toContain("O prêmio é seu: Jantar fora");

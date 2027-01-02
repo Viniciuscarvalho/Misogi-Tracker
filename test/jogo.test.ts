@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { falaDaSemana } from "../src/cena";
 import { lerEstado, marcarPlano, novoEstado, somarDias } from "../src/dominio";
 import { avisoDoPlano, avisosDoPlano } from "../src/encorajar";
 import { paraCompensar, placarDaSemana, sequencia } from "../src/jogo";
@@ -38,19 +39,19 @@ test("a semana passa com 100 dos 140 pontos, e não com 90", () => {
 });
 
 test("cada vida salva um dia perdido; a terceira falta quebra a sequência", () => {
-  expect(sequencia(com(1, 2), dia(2))).toEqual({ seguidos: 2, vidas: 2 });
+  expect(sequencia(com(1, 2), dia(2))).toMatchObject({ seguidos: 2, vidas: 2 });
   // Hoje ainda em aberto não custa nada.
-  expect(sequencia(com(1, 2), dia(3))).toEqual({ seguidos: 2, vidas: 2 });
-  expect(sequencia(com(1, 2), dia(4))).toEqual({ seguidos: 2, vidas: 1 });
-  expect(sequencia(com(1, 2, 5), dia(5))).toEqual({ seguidos: 3, vidas: 0 });
-  expect(sequencia(com(1, 2), dia(6))).toEqual({ seguidos: 0, vidas: 0 });
+  expect(sequencia(com(1, 2), dia(3))).toMatchObject({ seguidos: 2, vidas: 2 });
+  expect(sequencia(com(1, 2), dia(4))).toMatchObject({ seguidos: 2, vidas: 1 });
+  expect(sequencia(com(1, 2, 5), dia(5))).toMatchObject({ seguidos: 3, vidas: 0 });
+  expect(sequencia(com(1, 2), dia(6))).toMatchObject({ seguidos: 0, vidas: 0 });
   // Marcar depois um dia esquecido devolve a vida.
-  expect(sequencia(com(1, 2, 3), dia(4))).toEqual({ seguidos: 3, vidas: 2 });
+  expect(sequencia(com(1, 2, 3), dia(4))).toMatchObject({ seguidos: 3, vidas: 2 });
 });
 
 test("sem sequência nenhuma vida é gasta, e a fase nova traz as vidas de volta", () => {
-  expect(sequencia(com(), dia(6))).toEqual({ seguidos: 0, vidas: 2 });
-  expect(sequencia(com(1, 4, 5, 6, 7), dia(8))).toEqual({ seguidos: 5, vidas: 2 });
+  expect(sequencia(com(), dia(6))).toMatchObject({ seguidos: 0, vidas: 2 });
+  expect(sequencia(com(1, 4, 5, 6, 7), dia(8))).toMatchObject({ seguidos: 5, vidas: 2 });
 });
 
 test("o chefão precisa ser uma meta do plano, e dados de antes do jogo continuam abrindo", () => {
@@ -63,10 +64,16 @@ test("o chefão precisa ser uma meta do plano, e dados de antes do jogo continua
 test("uma missão perdida fica à mão por sete dias, e cumpri-la depois devolve pontos, vida e sequência", () => {
   const antes = com(1, 2, 4);
   expect(paraCompensar(antes, dia(5)).map((m) => m.dia)).toEqual([dia(3)]);
-  expect([placarDaSemana(antes, 0).pontos, sequencia(antes, dia(4))]).toEqual([40, { seguidos: 3, vidas: 1 }]);
+  expect([placarDaSemana(antes, 0).pontos, sequencia(antes, dia(4))]).toMatchObject([
+    40,
+    { seguidos: 3, vidas: 1, salvos: [dia(3)] },
+  ]);
   const depois = com(1, 2, 3, 4);
   expect(paraCompensar(depois, dia(5))).toEqual([]);
-  expect([placarDaSemana(depois, 0).pontos, sequencia(depois, dia(4))]).toEqual([50, { seguidos: 4, vidas: 2 }]);
+  expect([placarDaSemana(depois, 0).pontos, sequencia(depois, dia(4))]).toMatchObject([
+    50,
+    { seguidos: 4, vidas: 2, salvos: [] },
+  ]);
   expect(paraCompensar(com(1, 2), dia(11)).map((m) => m.dia)).toEqual([dia(8), dia(9), dia(10)]);
 });
 
@@ -84,4 +91,17 @@ test("o aviso do estudo conta o andamento sem cobrar, cabe na notificação e s�
   const avisos = avisosDoPlano(e(), "2027-01-02");
   expect([Object.keys(avisos).length, Object.keys(avisos)[0]]).toEqual([14, dia(1)]);
   for (const a of Object.values(avisos)) expect(a.corpo).not.toMatch(/falhou|perdeu|esqueceu|atrasad|deveria/i);
+});
+
+test("a turma reage ao momento da semana e nunca cobra", () => {
+  const fala = (n: number, ...feitos: number[]) => falaDaSemana(com(...feitos), 0, dia(n));
+  expect(fala(0)).toContain("começa segunda");
+  expect(fala(4)).toContain("vale 20 pontos");
+  expect(fala(4, 4)).toContain("feito");
+  expect(fala(4, 1, 2)).toContain("Uma vida segurou");
+  expect(fala(6, 2, 3, 4, 5, 6)).toContain("Passamos de semana");
+  expect(fala(7)).toContain("chefão");
+  expect(fala(7, 1, 2, 3, 4, 5, 6, 7)).toContain("topo");
+  expect(fala(9, 2, 4, 5, 6, 7)).toBe("Esta semana é nossa.");
+  for (let n = 0; n < 12; n++) expect(fala(n)).not.toMatch(/falhou|perdeu|esqueceu|atrasad|deveria/i);
 });

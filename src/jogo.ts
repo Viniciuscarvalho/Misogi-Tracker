@@ -17,13 +17,14 @@ export function placarDaSemana(p: PlanoNoApp, i: number) {
 }
 
 /**
- * Os dias seguidos e as vidas que restam na fase. Uma vida só é gasta para salvar uma sequência: sem sequência, não há o
+ * Os dias seguidos, as vidas que restam na fase e os dias que elas salvaram. Uma vida só é gasta para salvar uma sequência: sem sequência, não há o
  * que salvar. Hoje ainda em aberto não conta como dia perdido.
  */
-export function sequencia(p: PlanoNoApp, hoje: Dia): { seguidos: number; vidas: number } {
+export function sequencia(p: PlanoNoApp, hoje: Dia): { seguidos: number; vidas: number; salvos: Dia[] } {
   const cheias = p.jogo?.vidas ?? 0;
   const faseDe = (d: Dia) => p.fases.findIndex((f) => f.inicio <= d && d <= f.fim);
   let seguidos = 0;
+  const salvos: Dia[] = [];
   let vidas = cheias;
   let fase = -1;
   const virar = (d: Dia) => {
@@ -36,11 +37,13 @@ export function sequencia(p: PlanoNoApp, hoje: Dia): { seguidos: number; vidas: 
     virar(dia);
     if (fez(p, dia)) seguidos++;
     else if (dia === hoje || seguidos === 0) continue;
-    else if (vidas > 0) vidas--;
-    else seguidos = 0;
+    else if (vidas > 0) {
+      vidas--;
+      salvos.push(dia);
+    } else seguidos = 0;
   }
   virar(hoje);
-  return { seguidos, vidas };
+  return { seguidos, vidas, salvos };
 }
 
 /** As fases que têm chefão e, por isso, prêmio. */

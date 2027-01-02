@@ -316,3 +316,65 @@ export const Portal = () => (
     <path d="M6 14Q50 26 94 14M18 38H82M28 22V84M72 22V84M50 24V38" />
   </svg>
 );
+
+/** O que cada fase do plano põe na mão de quem sobe: régua, lupa, livro, laço, martelo e maleta. */
+const FERRAMENTAS = [
+  <>
+    <path d="M196 362V176H232V362Z" fill="#fff" />
+    <path d="M196 210H214M196 244H222M196 278H214M196 312H222" />
+  </>,
+  <>
+    <path d="M214 350V268" stroke-width="18" />
+    <circle cx="214" cy="222" r="44" fill="#fff" />
+    <path d="M192 214Q198 196 216 194" stroke={VERDE} />
+  </>,
+  <>
+    <path d="M150 262L204 274L258 262V350L204 362L150 350Z" fill={VERDE} />
+    <path d="M204 274V362" stroke="#fff" />
+  </>,
+  <>
+    <ellipse cx="216" cy="222" rx="50" ry="26" />
+    <path d="M216 248Q250 290 214 350" />
+  </>,
+  <>
+    <path d="M214 356V226" stroke-width="18" />
+    <path d="M170 184H246L262 206L246 228H170Z" fill={VERDE} />
+  </>,
+  <>
+    <path d="M196 284V264H232V284" />
+    <path d="M154 284H274V366H154Z" fill={VERDE} />
+    <path d="M154 318H274" stroke="#fff" />
+  </>,
+];
+
+/** Alguém da turma de corpo inteiro, com a ferramenta da fase. */
+export function Heroi({ n, humor }: { n: number; humor: Humor }) {
+  const ferramenta = FERRAMENTAS[n % FERRAMENTAS.length];
+  return (
+    <svg class="de-pe" viewBox="0 -6 262 450" aria-hidden="true">
+      <path d="M84 380V432H62M178 380V432H200" {...linha} stroke-width="26" />
+      <Figura n={n % TURMA.length} humor={humor} />
+      <g {...linha}>{ferramenta}</g>
+      {n % FERRAMENTAS.length !== 2 && (
+        <circle cx="212" cy="344" r="21" fill="#fff" {...{ stroke: TINTA }} stroke-width="4" />
+      )}
+    </svg>
+  );
+}
+
+/** O chefão. Um olho é pintado ao fazer o voto; o outro, só quando ele é cumprido. */
+export const Daruma = ({ olhos }: { olhos: 0 | 1 | 2 }) => (
+  <svg class="daruma" viewBox="0 0 120 120" aria-hidden="true" {...linha}>
+    <path d="M60 5C92 5 113 32 113 66C113 97 94 115 60 115C26 115 7 97 7 66C7 32 28 5 60 5Z" fill={VERDE} />
+    <path d="M60 24C84 20 99 34 98 54C97 74 80 82 60 82C40 82 23 74 22 54C21 34 36 20 60 24Z" fill="#fff" />
+    <path d="M29 41Q38 29 52 38M91 41Q82 29 68 38" stroke-width="7" />
+    <circle cx="43" cy="54" r="10" fill="#fff" />
+    <circle cx="77" cy="54" r="10" fill="#fff" />
+    <g fill={TINTA} stroke="none">
+      {olhos > 0 && <circle cx="43" cy="54" r="6" />}
+      {olhos > 1 && <circle class="olho" cx="77" cy="54" r="6" />}
+    </g>
+    <path d="M60 56V63M49 72Q60 66 71 72" />
+    <path d="M40 94Q60 106 80 94M50 92Q60 97 70 92" stroke="#fff" />
+  </svg>
+);

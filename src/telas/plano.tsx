@@ -1,8 +1,10 @@
 import { useState } from "preact/hooks";
+import { CenaDaSemana } from "../cena";
 import { type Dia, type Estado, fezDoPlano, intervalo, marcarPlano, mudarMeta, periodoDaChave } from "../dominio";
 import { fasesComPremio, paraCompensar, placarDaSemana, sequencia, venceu } from "../jogo";
 import { lerLembrete } from "../lembrete";
 import { Icone, Passagem } from "../pecas";
+import { Daruma, Turma } from "../personagens";
 import {
   doDiaNoPlano,
   type Fase,
@@ -68,11 +70,23 @@ const semMinimo = (p: Plano) => (p.minimo ? `No mínimo, ${p.minimo}` : undefine
 /** A missão é o mínimo do dia, então a nota mostra o que vem depois. Na rotina, mostra o mínimo. */
 const notaDoDia = (p: Plano, x: { depois: string | null }) => (x.depois ? `Depois: ${x.depois}` : semMinimo(p));
 
+const faseDa = (p: Plano, i: number) => fasesDe(p).findIndex((f) => f.semanas.includes(i));
+
 const comPontos = (quando: string, pontos: number) =>
   pontos > 0 ? `${quando}, ${contar(pontos, "ponto", "pontos")}` : quando;
 
-/** A semana em blocos, um por missão: a largura é o que ela vale. */
-function Placar({ plano, i, hoje }: { plano: NonNullable<Estado["plano"]>; i: number; hoje: Dia }) {
+/** Os pontos da semana. Em Hoje, blocos com a largura do que cada missão vale; na página do plano, a subida. */
+function Placar({
+  plano,
+  i,
+  hoje,
+  cena = false,
+}: {
+  plano: NonNullable<Estado["plano"]>;
+  i: number;
+  hoje: Dia;
+  cena?: boolean;
+}) {
   const { jogo } = plano;
   const { dias, pontos, total, passou } = placarDaSemana(plano, i);
   const fim = plano.semanas[i]?.fim;
@@ -88,12 +102,16 @@ function Placar({ plano, i, hoje }: { plano: NonNullable<Estado["plano"]>; i: nu
           {passou ? "Você passou de semana" : fim < hoje ? `Faltaram ${faltam}` : `Faltam ${faltam} para passar`}
         </span>
       </p>
-      <div aria-hidden="true">
-        {dias.map((d) => (
-          <i key={d.dia} class={d.feito ? "feito" : ""} style={{ flexGrow: d.pontos }} />
-        ))}
-      </div>
-      {!passou && fim < hoje && jogo.repetir && <p>{jogo.repetir}</p>}
+      {cena ? (
+        <CenaDaSemana plano={plano} i={i} hoje={hoje} fase={Math.max(0, faseDa(plano, i))} />
+      ) : (
+        <div class="blocos" aria-hidden="true">
+          {dias.map((d) => (
+            <i key={d.dia} class={d.feito ? "feito" : ""} style={{ flexGrow: d.pontos }} />
+          ))}
+        </div>
+      )}
+      {!cena && !passou && fim < hoje && jogo.repetir && <p>{jogo.repetir}</p>}
     </div>
   );
 }
@@ -124,15 +142,19 @@ function Premio({ estado, fase, abrir }: Pick<TelaProps, "estado" | "abrir"> & {
   const ganhou = venceu(estado, fase);
   return (
     <section class={ganhou ? "premio ganho" : "premio"}>
-      <h2>{ganhou ? "Chefão vencido" : "Prêmio da fase"}</h2>
+      {ganhou && <Turma membros={[0, 1, 2, 3].map((n) => ({ n, humor: "completo" as const }))} />}
+      <div class="voto">
+        <Daruma olhos={ganhou ? 2 : premio ? 1 : 0} />
+        <h2>{ganhou ? "Chefão vencido" : "Chefão da fase"}</h2>
+      </div>
       <p>
         {ganhou
           ? premio
             ? `O prêmio é seu: ${premio}`
             : "Falta escolher o que você ganhou."
           : premio
-            ? `${premio}. Liberado quando você vencer o chefão.`
-            : "Escolha o que você ganha ao vencer o chefão."}
+            ? `Prêmio: ${premio}. O segundo olho é pintado quando você vencer o chefão.`
+            : "Escolha o que você ganha ao vencer o chefão. É assim que o daruma recebe o primeiro olho."}
       </p>
       <button type="button" class="texto" onClick={() => abrir({ tipo: "premios" })}>
         {premio ? "Mudar os prêmios" : "Escolher os prêmios"}
@@ -352,7 +374,7 @@ function Semana({
   });
   return (
     <>
-      <Placar plano={plano} i={i} hoje={hoje} />
+      <Placar plano={plano} i={i} hoje={hoje} cena />
       <div>
         <h3 class="titulo-da-semana">
           Entregas da semana
