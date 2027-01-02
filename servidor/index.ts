@@ -26,7 +26,7 @@ interface Ambiente {
 const vazio = (status: number) => new Response(null, { status });
 const MINUTO = 60_000;
 
-/** Um por aparelho, com o próprio despertador. O objeto "chaves" guarda só a assinatura do app. */
+/** Um por aviso de cada aparelho, com o próprio despertador. O objeto "chaves" guarda só a assinatura do app. */
 export class Lembretes {
   constructor(
     private ctx: { storage: Armazenamento },
@@ -77,6 +77,9 @@ export class Lembretes {
     const agora = Date.now();
     const hoje = diaNoFuso(agora, lembrete.fuso);
     const amanha = () => s.setAlarm(proximoEnvio(agora, lembrete));
+    // Passou do último dia: o despertador para. Se o prazo mudar, o app liga de novo ao abrir.
+    if (lembrete.ate && hoje > lembrete.ate) return;
+    if (lembrete.desde && hoje < lembrete.desde) return amanha();
     // Quem já marcou o dia não precisa de lembrete. E nunca são dois no mesmo dia.
     if ((await s.get("feito")) === hoje || (await s.get("enviado")) === hoje) return amanha();
 

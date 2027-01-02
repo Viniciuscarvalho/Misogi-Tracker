@@ -98,6 +98,7 @@ const ICONES = {
   x: <path d="M6 6L18 18M18 6L6 18" />,
   esquerda: <path d="M15 5L8 12L15 19" />,
   direita: <path d="M9 5L16 12L9 19" />,
+  vida: <path d="M12 20L4.5 12.5A4.6 4.6 0 0 1 12 7.2A4.6 4.6 0 0 1 19.5 12.5Z" />,
   mais: <path d="M12 5V19M5 12H19" />,
 };
 export const Icone = ({ nome }: { nome: keyof typeof ICONES }) => (

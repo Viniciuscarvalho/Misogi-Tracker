@@ -5,6 +5,9 @@ export interface Lembrete {
   /** HH:MM no fuso da pessoa. */
   hora: string;
   fuso: string;
+  /** O primeiro e o último dia em que o aviso vale. Sem eles, vale sempre. */
+  desde?: string;
+  ate?: string;
 }
 export interface Chaves {
   publica: string;
@@ -22,7 +25,7 @@ export function enderecoValido(x: unknown, hostDeTeste?: string): x is string {
 
 export function lerLembrete(x: unknown, hostDeTeste?: string): Lembrete | null {
   if (typeof x !== "object" || x === null) return null;
-  const { endereco, hora, fuso } = x as Record<string, unknown>;
+  const { endereco, hora, fuso, desde, ate } = x as Record<string, unknown>;
   if (!enderecoValido(endereco, hostDeTeste)) return null;
   if (typeof hora !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return null;
   if (typeof fuso !== "string" || fuso.length > 60) return null;
@@ -31,7 +34,9 @@ export function lerLembrete(x: unknown, hostDeTeste?: string): Lembrete | null {
   } catch {
     return null;
   }
-  return { endereco, hora, fuso };
+  if (desde === undefined && ate === undefined) return { endereco, hora, fuso };
+  const dia = (d: unknown): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  return dia(desde) && dia(ate) ? { endereco, hora, fuso, desde, ate } : null;
 }
 
 const DIA = 86_400_000;

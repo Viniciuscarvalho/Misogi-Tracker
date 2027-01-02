@@ -40,7 +40,11 @@ export interface Fase {
   /** O período das metas que fecham esta fase, como "mes-3". */
   periodo: string;
   titulo: string;
+  /** O nome da fase no jogo. Pode ficar vazio. */
+  nome: string;
   objetivo: string;
+  /** O id da meta que, cumprida, libera o prêmio da fase. Vazio: a fase não tem prêmio. */
+  chefao: string;
   inicio: Dia;
   fim: Dia;
 }
@@ -53,7 +57,17 @@ export interface Rotina {
 export interface Missao {
   dia: Dia;
   texto: string;
+  /** Quanto vale no jogo. */
+  pontos: number;
   links: { titulo: string; url: string }[];
+}
+export interface Jogo {
+  /** Os pontos que fazem passar de semana. */
+  passa: number;
+  /** Quantos dias perdidos por fase não quebram a sequência. */
+  vidas: number;
+  /** O que fazer quando a semana fecha sem passar. */
+  repetir: string;
 }
 export interface Plano {
   titulo: string;
@@ -67,6 +81,8 @@ export interface Plano {
   rotina: Rotina[];
   /** Pode ficar vazia: aí vale só a rotina. */
   missoes: Missao[];
+  /** `null`: o plano não tem pontos, vidas nem prêmios. */
+  jogo: Jogo | null;
 }
 export interface PlanoGuardado {
   plano: Plano;
@@ -90,6 +106,11 @@ const texto = (x: unknown, onde: string, max: number, vazio = false): string => 
   const t = typeof x === "string" ? x.trim() : vazio && x === undefined ? "" : null;
   exigir(t !== null && t.length <= max && (vazio || t), `${onde}: precisa ser um texto de até ${max} caracteres.`);
   return t;
+};
+
+const inteiro = (x: unknown, onde: string, max: number): number => {
+  exigir(Number.isInteger(x) && (x as number) >= 0 && (x as number) <= max, `${onde}: use um inteiro de 0 a ${max}.`);
+  return x as number;
 };
 
 /** Devolve o plano limpo ou explica, em uma frase, o que está errado e onde. */
@@ -139,7 +160,9 @@ export function lerPlano(x: unknown): Plano {
     return {
       periodo: o.periodo,
       titulo: texto(o.titulo, `${onde}.titulo`, 60),
+      nome: texto(o.nome, `${onde}.nome`, 40, true),
       objetivo: texto(o.objetivo, `${onde}.objetivo`, 300, true),
+      chefao: texto(o.chefao, `${onde}.chefao`, 40, true),
       inicio: o.inicio,
       fim: o.fim,
     };
@@ -164,6 +187,7 @@ export function lerPlano(x: unknown): Plano {
     return {
       dia,
       texto: texto(o.texto, `${onde}.texto`, 300),
+      pontos: inteiro(o.pontos ?? 0, `${onde}.pontos`, 1000),
       links: lista(o.links ?? [], `${onde}.links`, 5).map((l, j) => {
         const { titulo, url } = objeto(l, `${onde}.links[${j}]`);
         // Só https: um endereço "javascript:" rodaria dentro do app.
@@ -175,7 +199,13 @@ export function lerPlano(x: unknown): Plano {
       }),
     };
   });
-  return {
+  const j = p.jogo == null ? null : objeto(p.jogo, "plano.jogo");
+  const jogo = j && {
+    passa: inteiro(j.passa, "plano.jogo.passa", 10_000),
+    vidas: inteiro(j.vidas, "plano.jogo.vidas", 10),
+    repetir: texto(j.repetir, "plano.jogo.repetir", 120, true),
+  };
+  const plano: Plano = {
     titulo: texto(p.titulo, "plano.titulo", 60),
     area: p.area as Area,
     minimo: texto(p.minimo, "plano.minimo", 60, true),
@@ -204,7 +234,11 @@ export function lerPlano(x: unknown): Plano {
       return { dias: dias as number[], texto: texto(o.texto, `plano.rotina[${i}].texto`, 200) };
     }),
     missoes,
+    jogo,
   };
+  const perdido = fases.findIndex((f) => f.chefao && !plano.metas.some((m) => m.id === f.chefao));
+  exigir(perdido < 0, `plano.fases[${perdido}].chefao: use o id de uma das metas.`);
+  return plano;
 }
 
 export const inicioDoPlano = (p: Plano): Dia => (p.semanas[0] as Semana).inicio;
@@ -218,11 +252,11 @@ const rotinaDe = (p: Plano, d: Dia): string | null =>
 export function doDiaNoPlano(
   p: Plano,
   d: Dia,
-): { texto: string; links: Missao["links"]; depois: string | null } | null {
+): { texto: string; links: Missao["links"]; pontos: number; depois: string | null } | null {
   const missao = p.missoes.find((m) => m.dia === d);
   const rotina = rotinaDe(p, d);
-  if (missao) return { texto: missao.texto, links: missao.links, depois: rotina };
-  return rotina ? { texto: rotina, links: [], depois: null } : null;
+  if (missao) return { texto: missao.texto, links: missao.links, pontos: missao.pontos, depois: rotina };
+  return rotina ? { texto: rotina, links: [], pontos: 0, depois: null } : null;
 }
 /** O plano mês a mês: cada fase com as posições das semanas que começam nela. */
 export function fasesDe(p: Plano): (Fase & { semanas: number[] })[] {
@@ -232,7 +266,9 @@ export function fasesDe(p: Plano): (Fase & { semanas: number[] })[] {
       : [...new Set(p.semanas.map((s) => mesDe(s.inicio)))].map((mes) => ({
           periodo: `mes-${mes}`,
           titulo: "",
+          nome: "",
           objetivo: "",
+          chefao: "",
           inicio: inicioDoMes(anoDe(inicioDoPlano(p)), mes),
           fim: fimDoMes(anoDe(inicioDoPlano(p)), mes),
         }));
@@ -290,7 +326,12 @@ export function aplicarPlano(e: Estado, { plano, feitos }: PlanoGuardado): Estad
   return JSON.stringify(novo) === JSON.stringify(e) ? e : novo;
 }
 
-export const tirarPlano = (e: Estado): Estado => ({ ...e, plano: null, metas: e.metas.filter((m) => !ehDoPlano(m)) });
+export const tirarPlano = (e: Estado): Estado => ({
+  ...e,
+  plano: null,
+  premios: {},
+  metas: e.metas.filter((m) => !ehDoPlano(m)),
+});
 
 /** O que mudou aqui desde a última conversa com o servidor: id e se está feito. */
 export function mudancas(base: string[], agora: string[]): Record<string, boolean> {

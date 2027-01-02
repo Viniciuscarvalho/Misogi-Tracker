@@ -36,6 +36,7 @@ const plano: Plano = {
   metas: [{ id: "m1", periodo: "mes-1", rotulo: "", texto: "Resumo pronto" }],
   rotina: [{ dias: [1, 3], texto: "Exercícios" }],
   missoes: [],
+  jogo: null,
 };
 const minha = { id: "x", area: null, periodo: "mes-1", texto: "Minha", feita: true, meses: [], desde: 1 };
 const base = (): Estado => ({
@@ -221,7 +222,15 @@ test("cada semana aparece em um mês do plano, e só um, mesmo atravessando o ca
   // Sem fases, vale o calendário. É assim que abre um plano guardado antes delas.
   const { fases: _, ...antigo } = plano;
   expect(fasesDe(lerPlano(antigo)).map((f) => [f.periodo, f.semanas])).toEqual([["mes-1", [0, 1]]]);
-  const fase = (periodo: string, inicio: string, fim: string) => ({ periodo, titulo: "x", objetivo: "", inicio, fim });
+  const fase = (periodo: string, inicio: string, fim: string) => ({
+    periodo,
+    titulo: "x",
+    nome: "",
+    objetivo: "",
+    chefao: "",
+    inicio,
+    fim,
+  });
   const fases = [fase("mes-1", "2027-01-04", "2027-01-10"), fase("mes-2", "2027-01-11", "2027-02-28")];
   expect(fasesDe(lerPlano({ ...plano, fases })).map((f) => f.semanas)).toEqual([[0], [1]]);
   expect(() => lerPlano({ ...plano, fases: fases.slice(0, 1) })).toThrow(/semana de 2027-01-11/);
@@ -234,9 +243,9 @@ test("as metas do plano não se misturam com as da pessoa", () => {
 
 test("a missão do dia é o check do dia, com a rotina depois, e mantém o que já foi marcado", () => {
   const links = [{ titulo: "Vídeo", url: "https://exemplo.com/v" }];
-  const com = lerPlano({ ...plano, missoes: [{ dia: "2027-01-04", texto: "Ver o vídeo", links }] });
-  expect(doDiaNoPlano(com, "2027-01-04")).toEqual({ texto: "Ver o vídeo", links, depois: "Exercícios" });
-  expect(doDiaNoPlano(com, "2027-01-06")).toEqual({ texto: "Exercícios", links: [], depois: null });
+  const com = lerPlano({ ...plano, missoes: [{ dia: "2027-01-04", texto: "Ver o vídeo", links, pontos: 10 }] });
+  expect(doDiaNoPlano(com, "2027-01-04")).toEqual({ texto: "Ver o vídeo", links, pontos: 10, depois: "Exercícios" });
+  expect(doDiaNoPlano(com, "2027-01-06")).toEqual({ texto: "Exercícios", links: [], pontos: 0, depois: null });
   const e = aplicarPlano(base(), { plano: com, feitos: [] });
   expect(emAberto(e, "2027-01-04").itens).toEqual(["Ver o vídeo"]);
   const marcado = marcarPlano(aplicarPlano(base(), { plano, feitos: [] }), "dia:2027-01-04");

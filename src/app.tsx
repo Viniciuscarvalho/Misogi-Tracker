@@ -56,9 +56,6 @@ export function App({ armazem }: { armazem: Armazem }) {
     );
   }, [armazem]);
 
-  useEffect(() => {
-    reafirmar().catch(() => {});
-  }, []);
   // Sem internet, o recado do dia fica desatualizado até a próxima abertura, e isso basta.
   useEffect(() => {
     if (estado) atualizar(estado, hoje).catch(() => {});
@@ -76,6 +73,9 @@ export function App({ armazem }: { armazem: Armazem }) {
 
   // O plano conversa com o servidor ao abrir, ao voltar para a frente e pouco depois de um check dele.
   const pronto = estado !== null;
+  useEffect(() => {
+    if (atual.current) reafirmar(atual.current).catch(() => {});
+  }, [pronto]);
   const checks = estado ? feitosDoPlano(estado).join() : "";
   useEffect(() => {
     if (!pronto || !lerConexao()) return;

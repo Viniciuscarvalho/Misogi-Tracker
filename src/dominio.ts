@@ -86,6 +86,8 @@ export interface Estado {
   doDia: MetaDoDia[];
   /** O plano que vem do Claude. As metas dele ficam em `metas`; `feitos` guarda as semanas e a rotina. */
   plano: (Plano & { feitos: string[] }) | null;
+  /** O que a pessoa ganha ao vencer cada fase do plano, pelo período da fase. Não sai do aparelho. */
+  premios: Record<string, string>;
 }
 
 // ---------- calendário ----------
@@ -475,6 +477,7 @@ export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Es
     metas: [],
     doDia: [],
     plano: null,
+    premios: {},
   };
 }
 
@@ -565,6 +568,7 @@ export function lerEstado(x: unknown): Estado | null {
     diasMisogi: e.diasMisogi ?? [],
     doDia: e.doDia ?? [],
     plano: planoLido(x.plano),
+    premios: obj(x.premios) && Object.values(x.premios).every(txt) ? e.premios : {},
     habitos: e.habitos.map((h) => h && { ...h, area: h.area ?? null }),
     metas: e.metas.map((m) => ({ ...m, area: m.area ?? null, meses: m.meses ?? [], desde: m.desde ?? 1 })),
   };

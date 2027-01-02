@@ -59,6 +59,8 @@ const PLANO = {
           periodo: texto("mes-1 a mes-12. Liga a fase às metas com o mesmo período."),
           titulo: texto("Até 60 caracteres."),
           objetivo: texto("Uma frase sobre onde se quer chegar."),
+          nome: texto("Opcional. O nome da fase no jogo, até 40 caracteres."),
+          chefao: texto("Opcional. O id da meta que libera o prêmio da fase. O prêmio, a pessoa escolhe no app."),
           inicio: texto("AAAA-MM-DD"),
           fim: texto("AAAA-MM-DD"),
         },
@@ -90,6 +92,21 @@ const PLANO = {
         },
       },
     },
+    jogo: {
+      type: "object",
+      description: "Opcional. Liga os pontos, a sequência com vidas e os prêmios.",
+      required: ["passa", "vidas"],
+      properties: {
+        passa: { type: "integer", minimum: 0, description: "Pontos para passar de semana." },
+        vidas: {
+          type: "integer",
+          minimum: 0,
+          maximum: 10,
+          description: "Dias perdidos por fase sem quebrar a sequência.",
+        },
+        repetir: texto("O que fazer se a semana fechar sem passar, até 120 caracteres."),
+      },
+    },
     missoes: {
       type: "array",
       description:
@@ -100,6 +117,7 @@ const PLANO = {
         properties: {
           dia: texto("AAAA-MM-DD, dentro de uma semana do plano."),
           texto: texto("Até 300 caracteres. Precisa fazer sentido sozinho e começar por um verbo."),
+          pontos: { type: "integer", minimum: 0, description: "Opcional. Quanto a missão vale no jogo." },
           links: {
             type: "array",
             description: "Até 5, como vídeos e artigos.",

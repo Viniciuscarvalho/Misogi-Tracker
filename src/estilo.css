@@ -613,6 +613,70 @@ button.banner-acao b {
   width: 100%;
   font-size: 15px;
 }
+.placar-do-plano {
+  margin-top: 18px;
+}
+.placar-do-plano p,
+.folego {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 0;
+}
+.placar-do-plano > div {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.placar-do-plano i {
+  flex: 1 1 0;
+  height: 22px;
+  border: 2px solid var(--tinta);
+  transition: background-color 0.2s;
+}
+.placar-do-plano .feito {
+  border-color: var(--verde);
+  background: var(--verde);
+}
+.plano-em-hoje .folego {
+  margin: 0 0 14px;
+  color: var(--tinta);
+}
+.folego > span {
+  display: flex;
+  align-items: center;
+}
+.vida {
+  display: flex;
+  margin-left: 4px;
+}
+.vida .icone {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+.vida.cheia .icone {
+  fill: var(--verde);
+  stroke: var(--verde);
+}
+.premio {
+  padding: 20px 0 6px;
+  border-top: 2px solid var(--tinta);
+}
+.premio p {
+  margin: 6px 0 2px;
+}
+.premio.ganho {
+  margin: 0 calc(-1 * var(--lado));
+  padding: 24px var(--lado) 10px;
+  border: 0;
+  background: var(--verde);
+  color: #fff;
+}
+.premio.ganho .texto {
+  color: inherit;
+}
 /* Dentro da linha, mas fora do rótulo: tocar no link não marca o dia. */
 .do-plano a {
   display: block;
@@ -622,6 +686,9 @@ button.banner-acao b {
   color: var(--verde);
   font-weight: 700;
   text-underline-offset: 4px;
+}
+.do-plano b::first-letter {
+  text-transform: uppercase;
 }
 .fase h2 {
   margin: 6px 0;

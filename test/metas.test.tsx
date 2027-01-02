@@ -20,6 +20,7 @@ const estado: Estado = {
   metas: [],
   doDia: [],
   plano: null,
+  premios: {},
 };
 
 let raiz: HTMLElement;
@@ -172,12 +173,28 @@ test("a página do plano abre na semana de hoje e troca de semana", async () => 
     titulo: "Plano X",
     area: "profissional" as const,
     minimo: "",
-    fases: [],
+    fases: [
+      {
+        periodo: "mes-1",
+        titulo: "Base",
+        nome: "O Medidor",
+        objetivo: "",
+        chefao: "m1",
+        inicio: `${ano}-01-01`,
+        fim: `${ano}-01-31`,
+      },
+    ],
+    jogo: { passa: 10, vidas: 2, repetir: "" },
     semanas: [semana("01", "s1"), { ...semana("01", "s2"), inicio: `${ano}-01-08`, fim: `${ano}-01-14` }],
     metas: [{ id: "m1", periodo: "mes-1", rotulo: "Resultado", texto: "Fechar o mês" }],
     rotina: [],
     missoes: [
-      { dia: `${ano}-01-01`, texto: "Ver o vídeo um", links: [{ titulo: "Vídeo um", url: "https://exemplo.com/1" }] },
+      {
+        dia: `${ano}-01-01`,
+        texto: "Ver o vídeo um",
+        pontos: 10,
+        links: [{ titulo: "Vídeo um", url: "https://exemplo.com/1" }],
+      },
     ],
   };
   act(() => render(null, raiz));
@@ -193,4 +210,18 @@ test("a página do plano abre na semana de hoje e troca de semana", async () => 
   act(() => raiz.querySelectorAll<HTMLElement>(".semanas button")[1]?.click());
   expect(raiz.textContent).toContain("Texto s2");
   expect(raiz.textContent).not.toContain("Texto s1");
+
+  // O prêmio fica fechado até o chefão cair, e o texto guardado não se perde.
+  await tocar("Escolher os prêmios");
+  const premio = raiz.querySelector<HTMLInputElement>("dialog input") as HTMLInputElement;
+  act(() => {
+    premio.value = "Jantar fora";
+    premio.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  avisar(raiz.querySelector("dialog form") as HTMLFormElement, "submit");
+  expect(raiz.textContent).toContain("Jantar fora. Liberado quando");
+  const chefao = [...raiz.querySelectorAll("label")].find((l) => l.textContent?.includes("Fechar o mês"));
+  act(() => chefao?.querySelector("input")?.click());
+  expect(raiz.textContent).toContain("O prêmio é seu: Jantar fora");
+  expect(JSON.parse(localStorage.getItem("misogi.v1") ?? "{}").premios).toEqual({ "mes-1": "Jantar fora" });
 });
