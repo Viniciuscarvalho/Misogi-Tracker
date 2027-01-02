@@ -23,8 +23,9 @@ export function lerConexao(): Conexao | null {
 const guardar = (c: Conexao) => localStorage.setItem(CHAVE, JSON.stringify(c));
 export const esquecerConexao = () => localStorage.removeItem(CHAVE);
 
-/** Aceita o endereço inteiro ou só o código. */
-export const codigoDe = (texto: string): string | null => /[0-9a-f]{40}/.exec(texto)?.[0] ?? null;
+/** Aceita o endereço inteiro ou só o código, mesmo com espaços e quebras que a cópia trouxe. */
+export const codigoDe = (texto: string): string | null =>
+  /[0-9a-f]{40}/.exec(texto.toLowerCase().replace(/[\s\u00ad\u200b-\u200d\u2060\ufeff]/g, ""))?.[0] ?? null;
 export const enderecoDoPlano = (codigo: string) => `${location.origin}/claude/${codigo}/mcp`;
 
 export class SemPlano extends Error {}

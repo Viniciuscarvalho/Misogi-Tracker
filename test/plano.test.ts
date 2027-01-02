@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Planos } from "../servidor/index";
 import { type Estado, emAberto, lerEstado, marcarPlano, mudarMeta, novoEstado, pecasDaArea } from "../src/dominio";
 import { aplicarPlano, feitosDoPlano, lerPlano, type Plano, PlanoInvalido, rotinaDe, tirarPlano } from "../src/plano";
-import { lerConexao, sincronizar } from "../src/sincronia";
+import { codigoDe, lerConexao, sincronizar } from "../src/sincronia";
 
 vi.mock("../build/worker/arquivos.js", () => ({ default: {} }));
 
@@ -191,4 +191,11 @@ test("o conector se apresenta, lista as ferramentas e explica os erros", async (
   expect(JSON.parse((await s.usar("ver_plano")).texto).feitos).toEqual([]);
   expect((await s.usar("guardar_plano", { plano: { ...plano, area: "x" } })).texto).toContain("plano.area");
   expect((await s.claude("resources/list")).error.code).toBe(-32601);
+});
+
+test("o endereço colado vale com espaço, quebra de linha ou maiúsculas, e cortado não vale", () => {
+  const endereco = `https://misogi.exemplo.workers.dev/claude/${CODIGO}/mcp`;
+  for (const t of [endereco, CODIGO, ` ${endereco.slice(0, 60)}\n${endereco.slice(60)}`, endereco.toUpperCase()])
+    expect(codigoDe(t)).toBe(CODIGO);
+  expect(codigoDe(endereco.slice(0, 70))).toBeNull();
 });

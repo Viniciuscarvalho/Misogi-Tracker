@@ -146,3 +146,10 @@ test("escrever e marcar uma meta do dia direto em Hoje, e ir de Hoje para o per�
   act(() => raiz.querySelectorAll<HTMLElement>(".por-periodo .texto")[2]?.click());
   expect(raiz.querySelector('.segmentos [aria-pressed="true"]')?.textContent).toBe("Semestre");
 });
+
+test("o endereço do plano cabe inteiro no campo", async () => {
+  await tocar("Trazer um plano do Claude");
+  const c = raiz.querySelector<HTMLInputElement>('dialog input[type="url"]');
+  // O campo comum corta em 80 caracteres; um endereço de Worker passa de 110.
+  expect(c?.maxLength).toBeGreaterThanOrEqual(250);
+});

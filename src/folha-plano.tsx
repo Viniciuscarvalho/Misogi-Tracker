@@ -63,7 +63,14 @@ export function FolhaPlano({ estado, ler, mudar, fechar }: Props) {
             trazer(codigo);
           }}
         >
-          <Campo rotulo="Endereço do plano" valor={endereco} mudar={setEndereco} placeholder="https://" />
+          <Campo
+            rotulo="Endereço do plano"
+            valor={endereco}
+            mudar={setEndereco}
+            placeholder="https://"
+            type="url"
+            maxLength={300}
+          />
           <Erro texto={erro} />
           <button class="principal" disabled={ocupado}>
             Trazer o plano
