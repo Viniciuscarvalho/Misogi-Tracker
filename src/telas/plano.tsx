@@ -163,7 +163,7 @@ function Premio({ estado, fase, abrir }: Pick<TelaProps, "estado" | "abrir"> & {
   );
 }
 
-/** Em Hoje: o que o plano pede hoje e nesta semana, num lugar só. O resto fica na página dele. */
+/** A folha que Hoje abre: o que o plano pede no dia e na semana, num lugar só. O resto fica na página dele. */
 export function PlanoEmHoje({
   estado,
   dia,
@@ -182,7 +182,6 @@ export function PlanoEmHoje({
   const semPremio = !semana && fasesComPremio(plano).some((f) => !estado.premios[f.periodo]);
   return (
     <section class="plano-em-hoje">
-      <h2>{plano.titulo}</h2>
       <p>
         {semana
           ? `Semana ${i + 1} de ${plano.semanas.length}, até ${diaCurto(semana.fim)}`

@@ -1,0 +1,557 @@
+/* Hoje: o portal do misogi segura o dia. A tela tem a altura do aparelho e nada rola. */
+.tela-hoje {
+  --piso: 92px;
+  height: 100dvh;
+  min-height: 500px;
+  gap: 0;
+  padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 62px);
+}
+.tela-hoje small {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+/* o dia */
+.topo {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 8px 2px 16px;
+}
+.topo h1 {
+  font: inherit;
+  letter-spacing: 0;
+}
+.topo h1 button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.topo h1 b {
+  font:
+    400 23px / 1 Dela,
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--verde);
+}
+.topo h1 .icone {
+  width: 16px;
+  transition: transform 0.2s var(--chegar);
+}
+.topo .virado {
+  transform: rotate(180deg);
+}
+.falta {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.topo .falta:last-child {
+  padding-right: 10px;
+}
+.sete-dias {
+  position: absolute;
+  top: 100%;
+  left: 8px;
+  right: 8px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 4px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+  animation: pender 0.2s var(--chegar);
+}
+.sete-dias button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 0 8px;
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.sete-dias b {
+  font-size: 18px;
+}
+.sete-dias :disabled {
+  color: #767469;
+}
+.sete-dias [aria-current] {
+  background: var(--papel);
+  box-shadow: inset 0 0 0 2px var(--tinta);
+}
+.sete-dias i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.sete-dias .feito {
+  border-color: var(--verde);
+  background: var(--verde);
+}
+@keyframes pender {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* o portal */
+.torii {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.torii::before,
+.torii::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  width: 20px;
+  border: solid var(--tinta);
+  border-width: 0 2px;
+  background: linear-gradient(var(--tinta), var(--tinta)) bottom / 100% 18px no-repeat var(--verde);
+}
+.torii::before {
+  left: 16px;
+}
+.torii::after {
+  right: 16px;
+}
+.telhado {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  fill: var(--tinta);
+}
+.tabuleta {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 92px);
+  min-height: 78px;
+  margin: -4px auto 0;
+  padding: 12px 14px 10px;
+  border: 2px solid var(--tinta);
+  background: var(--verde);
+  color: #fff;
+  text-align: left;
+}
+.tabuleta .caixa {
+  border-color: var(--tinta);
+  background: #fff;
+  color: var(--tinta);
+}
+.tabuleta small,
+.tabuleta b {
+  display: block;
+}
+.tabuleta b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  font:
+    400 18px / 1.15 Dela,
+    sans-serif;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.tabuleta .longo {
+  -webkit-line-clamp: 3;
+  font-size: 15px;
+}
+.tabuleta .icone {
+  stroke-width: 3.6;
+}
+.tabuleta[aria-pressed="true"] .icone {
+  opacity: 1;
+  stroke: var(--verde);
+  stroke-dashoffset: 0;
+}
+.viga {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  margin: 0 4px;
+  border: 2px solid var(--tinta);
+  background: var(--verde);
+  color: #fff;
+}
+.viga button {
+  position: relative;
+  flex: 1;
+  min-height: 36px;
+  margin: 5px 2px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 900;
+}
+/* O alvo do toque ocupa a altura toda da viga. */
+.viga button::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.viga [aria-pressed="true"] {
+  background: #fff;
+  color: var(--tinta);
+}
+:is(.viga, .tabuleta):focus-visible,
+.viga :focus-visible {
+  outline-color: #fff;
+  outline-offset: -5px;
+}
+.viga [aria-pressed="true"]:focus-visible {
+  outline-color: var(--verde);
+}
+
+/* as placas, penduradas na viga */
+.varal {
+  flex: 1;
+  min-height: 0;
+  margin: 0 46px;
+}
+.varal .passagem {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip-path: inset(0 -24px);
+}
+.varal .passo {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: space-evenly;
+  gap: 12px 10px;
+  padding: 15px 0 9px;
+}
+.placa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.placa.larga {
+  grid-column: 1 / -1;
+}
+/* A corda sobe até a viga, por trás das placas de cima. */
+.placa::before,
+.placa.larga::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - 1px);
+  bottom: 60%;
+  width: 2px;
+  height: 100dvh;
+  background: var(--tinta);
+}
+.placa.larga::before {
+  left: calc(25% - 3.5px);
+}
+.placa.larga::after {
+  left: calc(75% + 1.5px);
+}
+.madeira {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--branco);
+  stroke: var(--tinta);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill 0.2s;
+}
+.convite .madeira {
+  fill: var(--papel);
+  stroke-dasharray: 5 5;
+}
+.feita .madeira {
+  fill: var(--verde);
+}
+.placa.feita {
+  color: #fff;
+}
+/* Vira o que está na placa, não a placa: se ela virar inteira, a corda passa na frente das outras. */
+.virou > * {
+  animation: virar 0.26s var(--chegar);
+}
+@keyframes virar {
+  from {
+    transform: rotateY(90deg);
+  }
+}
+.placa-linha {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.placa-toque {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 20px 9px 0;
+  text-align: left;
+}
+.larga .placa-toque {
+  padding: 16px 12px 0;
+}
+.placa-toque small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feita:not(.larga) .placa-toque small {
+  padding-right: 24px;
+}
+.do-portal:not(.feita) .placa-toque small {
+  color: var(--verde);
+  font-weight: 900;
+}
+.placa-toque b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.larga .placa-toque b {
+  -webkit-line-clamp: 5;
+}
+.placa.resumida .placa-toque b {
+  -webkit-line-clamp: 2;
+}
+.placa .visto {
+  position: absolute;
+  top: 17px;
+  right: 8px;
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.larga .visto {
+  position: static;
+  flex: none;
+  align-self: center;
+  margin: 8px 12px 0 0;
+}
+.virou .visto path {
+  stroke-dasharray: 1;
+  animation: riscar 0.26s var(--chegar) 0.1s backwards;
+}
+@keyframes riscar {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.placa .redondo {
+  align-self: center;
+  margin-top: 8px;
+}
+.placa :focus-visible {
+  outline-offset: -6px;
+}
+.feita :focus-visible {
+  outline-color: #fff;
+}
+.duas {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 8px 8px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--branco);
+  color: var(--tinta);
+}
+.duas button {
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 17px;
+}
+.duas button + button {
+  border-left: 2px solid var(--tinta);
+}
+.duas b,
+.duas span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duas [aria-pressed="true"] {
+  background: var(--verde);
+  color: #fff;
+}
+.duas button + [aria-pressed="true"] {
+  background: var(--verde-claro);
+  color: var(--tinta);
+}
+.avanco {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.avanco i {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--tinta);
+  border-radius: 50%;
+  transition:
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+.avanco[aria-pressed="true"] i {
+  background: var(--verde);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.nada {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+/* o chão */
+.piso {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--piso);
+  padding: 0 14px;
+  border: solid var(--tinta);
+  border-width: 4px 0;
+}
+.gente {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--piso) - 8px);
+}
+.gente svg {
+  width: auto;
+  height: calc(var(--piso) + 6px);
+  margin-bottom: -2px;
+}
+.piso .mais {
+  align-self: center;
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.obra-da-vez {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: calc(var(--piso) - 8px);
+  text-align: right;
+}
+.obra-da-vez > span {
+  align-self: center;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.obra-da-vez small {
+  display: block;
+  max-width: 92px;
+  margin-left: auto;
+}
+.obra-da-vez .obra {
+  flex: none;
+  width: calc(var(--piso) - 10px);
+  margin-bottom: -1px;
+}
+.fala {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 16px);
+  left: 14px;
+  right: 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--branco);
+  line-height: 1.35;
+  text-wrap: pretty;
+  animation: pender 0.2s var(--chegar);
+}
+.fala b,
+.fala span {
+  display: block;
+}
+.fala::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 30px;
+  width: 16px;
+  height: 16px;
+  border: solid var(--tinta);
+  border-width: 0 2px 2px 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.fala.obra-fala::after {
+  left: auto;
+  right: 34px;
+}
+
+/* aparelhos mais baixos */
+@media (max-height: 700px) {
+  .tela-hoje {
+    --piso: 66px;
+  }
+  .tabuleta {
+    min-height: 54px;
+    padding: 10px 14px 6px;
+  }
+  .tabuleta small {
+    display: none;
+  }
+  .tabuleta b {
+    margin: 0;
+    font-size: 16px;
+  }
+}

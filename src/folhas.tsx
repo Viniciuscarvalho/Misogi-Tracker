@@ -1,12 +1,14 @@
 import { useState } from "preact/hooks";
-import { type Dia, type Estado, inicioDoMes, lerCopia, limitarAoAno, trocar } from "./dominio";
+import { type Dia, type Estado, inicioDoMes, lerCopia, limitarAoAno, periodoDe, trocar } from "./dominio";
 import { FolhaLembrete } from "./folha-lembrete";
 import { FolhaPlano } from "./folha-plano";
 import { FolhaPremios } from "./folha-premios";
 import { Erro, FormHabito, FormMisogi } from "./formularios";
+import { ListaDoPeriodo, MetasDoDia } from "./metas";
 import { Campo, Folha } from "./pecas";
-import type { FolhaAberta } from "./telas/tipos";
-import { bimestre, lerNumero } from "./textos";
+import { PlanoEmHoje } from "./telas/plano";
+import type { Divisao, FolhaAberta } from "./telas/tipos";
+import { bimestre, diaLongo, lerNumero, tituloDoPeriodo } from "./textos";
 
 interface Props {
   estado: Estado;
@@ -16,6 +18,8 @@ interface Props {
   ler: () => Estado | null;
   fechar: () => void;
   virarAno: () => void;
+  abrir: (f: FolhaAberta) => void;
+  verMetas: (d: Divisao) => void;
 }
 
 export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
@@ -37,6 +41,10 @@ export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
           />
         </Folha>
       );
+    case "metas":
+      return <FolhaMetas {...p} {...aberta} />;
+    case "planoDoDia":
+      return <FolhaPlanoDoDia {...p} dia={aberta.dia} />;
     case "misogi":
       return (
         <Folha titulo="Editar o desafio" fechar={fechar}>
@@ -77,6 +85,40 @@ export function Folhas({ aberta, ...p }: Props & { aberta: FolhaAberta }) {
         </Folha>
       );
   }
+}
+
+function FolhaMetas({
+  tempo,
+  dia,
+  area,
+  estado,
+  hoje,
+  mudar,
+  fechar,
+}: Props & Omit<Extract<FolhaAberta, { tipo: "metas" }>, "tipo">) {
+  const titulo =
+    tempo !== "dia"
+      ? `Metas: ${tituloDoPeriodo(periodoDe(tempo, dia), estado.ano).toLowerCase()}`
+      : dia === hoje
+        ? "Metas de hoje"
+        : `Metas de ${diaLongo(dia)}`;
+  return (
+    <Folha titulo={titulo} fechar={fechar}>
+      {tempo === "dia" ? (
+        <MetasDoDia estado={estado} dia={dia} hoje={hoje} mudar={mudar} area={area} />
+      ) : (
+        <ListaDoPeriodo estado={estado} periodo={periodoDe(tempo, dia)} hoje={hoje} mudar={mudar} />
+      )}
+    </Folha>
+  );
+}
+
+function FolhaPlanoDoDia({ dia, estado, hoje, mudar, fechar, abrir, verMetas }: Props & { dia: Dia }) {
+  return (
+    <Folha titulo={estado.plano?.titulo ?? "Plano"} fechar={fechar}>
+      <PlanoEmHoje estado={estado} dia={dia} hoje={hoje} mudar={mudar} abrir={abrir} verMetas={verMetas} />
+    </Folha>
+  );
 }
 
 function FolhaRegistro({ estado, hoje, mudar, fechar }: Props) {

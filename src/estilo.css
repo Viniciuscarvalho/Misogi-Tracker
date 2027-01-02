@@ -101,8 +101,7 @@ button:active:not(:disabled) {
   outline: 3px solid var(--verde);
   outline-offset: 2px;
 }
-.campo-verde :focus-visible,
-.faixa-verde :focus-visible {
+.campo-verde :focus-visible {
   outline-color: #fff;
 }
 .so-leitor {
@@ -175,7 +174,7 @@ h2 {
 .campo-verde .turma {
   clip-path: inset(-60px -60px 0);
 }
-.sombra * {
+.campo-verde .sombra * {
   fill: var(--verde-fundo);
   stroke: var(--verde-fundo);
 }
@@ -212,8 +211,7 @@ h2 {
   background: none;
   color: var(--tinta);
 }
-.campo-verde .principal,
-.faixa-verde .principal {
+.campo-verde .principal {
   background: #fff;
   border-color: #fff;
   color: var(--tinta);
@@ -283,213 +281,6 @@ h2 {
   background: var(--verde);
 }
 
-/* hoje: o número do ano com a turma na frente */
-.tela-hoje {
-  gap: 0;
-  padding-top: calc(env(safe-area-inset-top) + 16px);
-}
-.cena {
-  position: relative;
-  height: 240px;
-  margin: 0 calc(-1 * var(--lado));
-  padding: 0 var(--lado);
-  border-bottom: 4px solid var(--tinta);
-  overflow: hidden;
-}
-.cena-topo {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 900;
-}
-.cena h1 {
-  color: var(--verde);
-  line-height: 0.86;
-  letter-spacing: -0.04em;
-  margin: 20px 0 0 -0.05em;
-  white-space: nowrap;
-}
-.cena .n1 {
-  font-size: 172px;
-}
-.cena .n2 {
-  font-size: 138px;
-}
-.cena .n3 {
-  font-size: 104px;
-}
-.elenco {
-  position: absolute;
-  right: 0;
-  bottom: -3px;
-}
-.elenco.e0,
-.elenco.e1 {
-  width: 138px;
-  right: 20px;
-}
-.elenco.e2 {
-  width: 190px;
-  right: 10px;
-}
-.elenco.e3 {
-  width: 240px;
-  right: 4px;
-}
-.elenco.e4 {
-  width: 393px;
-  right: calc(50% - 196px);
-}
-.semana {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  margin: 0 -8px;
-  padding: 10px 0 6px;
-}
-.semana button {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  padding: 7px 0 8px;
-  border-radius: 10px;
-  font-size: 14px;
-  line-height: 1.3;
-}
-.semana b {
-  font-size: 18px;
-}
-.semana svg {
-  width: 15px;
-  margin-top: 4px;
-}
-.semana :disabled {
-  color: #8b8981;
-}
-.semana [aria-current] {
-  background: var(--branco);
-}
-.habitos article {
-  padding: 18px 0 22px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  column-gap: 12px;
-}
-.habitos article + article {
-  border-top: 2px solid var(--tinta);
-}
-.tela-hoje .habitos h2 {
-  margin: 0;
-}
-.marcas {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: 12px;
-  border: 2px solid var(--tinta);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--branco);
-}
-.marcas button {
-  min-height: 70px;
-  padding: 10px 12px;
-  text-align: left;
-  line-height: 1.3;
-}
-.marcas button:focus-visible {
-  outline-offset: -4px;
-}
-.marcas .min {
-  border-left: 2px solid var(--tinta);
-}
-.marcas b,
-.marcas span {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.marcas span {
-  font-size: 15px;
-}
-.marcas [aria-pressed="true"] {
-  background: var(--verde);
-  color: #fff;
-}
-.marcas .min[aria-pressed="true"] {
-  background: var(--verde-claro);
-  color: var(--tinta);
-}
-.recado {
-  padding: 22px 0 28px;
-}
-.recado p {
-  margin: 8px 0 16px;
-}
-/* uma área por minuto, em uma faixa branca */
-.banner {
-  margin: 0 calc(-1 * var(--lado));
-  padding: 20px var(--lado) 4px;
-  background: var(--branco);
-  border-top: 2px solid var(--tinta);
-}
-.banner-vez {
-  display: grid;
-  grid-template-columns: 1fr 124px;
-  gap: 16px;
-  align-items: end;
-}
-.banner-texto {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-}
-.banner-texto > p:not(.banner-acao) {
-  margin-top: 4px;
-  font-size: 15px;
-  line-height: 1.35;
-}
-.banner-acao {
-  margin-top: auto;
-  text-align: left;
-  line-height: 1.3;
-}
-.banner-acao span {
-  display: block;
-  font-size: 15px;
-  color: var(--cinza);
-}
-.banner-acao b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-button.banner-acao b {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-.banner-janela {
-  position: relative;
-  height: 148px;
-  margin: 0 calc(-1 * var(--lado));
-  overflow: hidden;
-  touch-action: pan-y;
-}
-.banner-vez {
-  position: absolute;
-  inset: 0;
-  padding: 0 var(--lado);
-  visibility: hidden;
-  transform: translateX(calc(var(--lugar) + var(--dedo, 0px)));
-  transition: transform 0.42s var(--chegar);
-}
-.banner-vez.em-cena,
-.arrastando .vizinha {
-  visibility: visible;
-}
-.arrastando .banner-vez {
-  transition: none;
-}
 .obra {
   display: block;
   width: 124px;
@@ -528,56 +319,6 @@ button.banner-acao b {
     opacity: 0;
   }
 }
-.banner-partes {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-}
-.banner-partes button {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.banner-partes button > i {
-  display: block;
-  width: 100%;
-  height: 4px;
-  background: var(--risco);
-  overflow: hidden;
-}
-.banner-partes [aria-current] > i {
-  background: #a9a59b;
-}
-.banner-partes i i {
-  display: block;
-  height: 100%;
-  background: var(--tinta);
-  transform-origin: left;
-  animation: minuto 60s linear;
-}
-@keyframes minuto {
-  from {
-    transform: scaleX(0);
-  }
-}
-.faixa-verde {
-  margin: 0 calc(-1 * var(--lado));
-  padding: 26px var(--lado);
-  background: var(--verde);
-  color: #fff;
-}
-.faixa-verde h2 {
-  font-size: 26px;
-}
-.olho {
-  margin-bottom: 6px;
-  font-weight: 900;
-}
-.atalhos {
-  display: grid;
-  justify-items: start;
-  margin-top: 10px;
-}
 .lista.passos-do-dia {
   margin-top: 14px;
   border-top: 0;
@@ -598,10 +339,6 @@ button.banner-acao b {
 }
 .passos-do-dia .meta [type="checkbox"] {
   border-color: #fff;
-}
-.plano-em-hoje {
-  padding: 24px 0 14px;
-  border-top: 2px solid var(--tinta);
 }
 .plano-em-hoje > p {
   margin: 4px 0 12px;
@@ -882,14 +619,6 @@ button.banner-acao b {
   color: var(--cinza);
   font-weight: 400;
 }
-.aventura-do-dia {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 22px 0;
-  text-align: left;
-}
-
 /* contagem do misogi */
 .riscos {
   display: grid;
@@ -934,26 +663,6 @@ button.banner-acao b {
 }
 
 /* lembrete diário */
-.recado-do-dia {
-  margin-top: 10px;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-.convite {
-  padding: 24px 0;
-  border-bottom: 2px solid var(--tinta);
-}
-.convite p {
-  margin: 8px 0 14px;
-}
-.convite div {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.convite .texto {
-  flex: none;
-}
 .previa {
   padding: 14px 16px;
   border: 2px solid var(--tinta);
@@ -1125,15 +834,6 @@ button.banner-acao b {
 .etiqueta.sem-area {
   border-style: dashed;
   text-align: center;
-}
-.habitos .etiqueta,
-.escolher-area {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-.escolher-area {
-  min-height: 44px;
-  margin-bottom: -6px;
 }
 .fila b {
   margin-top: 8px;
@@ -1386,33 +1086,6 @@ button.banner-acao b {
 .campo-verde .lista :checked {
   border-color: #fff;
 }
-.metas-do-mes {
-  padding-top: 24px;
-  border-top: 2px solid var(--tinta);
-}
-.metas-de-hoje {
-  padding: 24px 0;
-  border-bottom: 2px solid var(--tinta);
-}
-.metas-de-hoje .lista li:last-child {
-  border-bottom: 0;
-}
-.por-periodo {
-  margin-top: 18px;
-}
-.por-periodo h3 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
-  font-size: 17px;
-  font-weight: 900;
-}
-.por-periodo h3 span {
-  color: var(--cinza);
-}
-.por-periodo .lista {
-  margin-top: 8px;
-}
 .repetir {
   display: flex;
   align-items: center;
@@ -1420,13 +1093,6 @@ button.banner-acao b {
   min-height: 44px;
   margin-top: -12px;
   font-size: 15px;
-}
-/* Em Hoje, as opções só aparecem ao escrever. */
-.metas-de-hoje .nova-meta:not(:focus-within):has(input:placeholder-shown) :is(.areas, .repetir) {
-  display: none;
-}
-.metas-de-hoje .nova-meta {
-  padding-bottom: 0;
 }
 .repetir i {
   transition:
@@ -1516,17 +1182,6 @@ button.banner-acao b {
 }
 .campo-verde .checks .cheia {
   fill: #fff;
-}
-.avancei {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin: 0 0 -12px 38px;
-  font-size: 15px;
-}
-.avancei svg {
-  width: 22px;
 }
 .livre.antes {
   padding: 8px 0 12px;
@@ -1850,8 +1505,7 @@ body:has(dialog[open]) {
     transform: none;
   }
   .heroi,
-  .balao::after,
-  .banner-vez {
+  .balao::after {
     transition: none;
   }
   .indo,

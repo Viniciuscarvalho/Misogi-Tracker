@@ -1,6 +1,9 @@
-import type { Dia, Estado, TipoPeriodo } from "../dominio";
+import type { Area, Dia, Estado, TipoPeriodo } from "../dominio";
 
 export type FolhaAberta =
+  /** As metas de um dia ou do período em que ele cai, para escrever, trocar a área e apagar. */
+  | { tipo: "metas"; tempo: "dia" | TipoPeriodo; dia: Dia; area?: Area }
+  | { tipo: "planoDoDia"; dia: Dia }
   | { tipo: "habito" | "aventura"; i: number }
   | { tipo: "registro" | "misogi" | "dados" | "novoAno" | "lembrete" | "plano" | "premios" | "avisoDoPlano" };
 
