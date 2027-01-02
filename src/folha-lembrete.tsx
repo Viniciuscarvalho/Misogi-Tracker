@@ -1,25 +1,60 @@
 import { useEffect, useState } from "preact/hooks";
 import { type Dia, diaCompleto, type Estado, somarDias } from "./dominio";
-import { notificacaoDoDia } from "./encorajar";
+import { avisosDoPlano, notificacaoDoDia } from "./encorajar";
 import { Erro } from "./formularios";
 import {
   atualizar,
   buscarChave,
   desligar,
   HORA_PADRAO,
+  horarioPerto,
   lerLembrete,
   ligar,
   oQueFalta,
+  paraOLembrete,
   podeLembrar,
+  type Qual,
   Recusado,
   SemPermissao,
   testar,
 } from "./lembrete";
 import { Campo, Folha } from "./pecas";
+import { inicioDoPlano } from "./plano";
+import { diaLongo } from "./textos";
 
-export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: Dia; fechar: () => void }) {
-  const [lembrete, setLembrete] = useState(lerLembrete);
-  const [hora, setHora] = useState(lembrete?.hora ?? HORA_PADRAO);
+const TEXTOS: Record<Qual, { titulo: string; explica: string; ligar: string; guarda: string }> = {
+  dia: {
+    titulo: "Lembrete diário",
+    explica:
+      "Um toque por dia, só com o que ainda estiver em aberto: o misogi, os hábitos e as metas do dia. Fez tudo antes? O dia fica em silêncio.",
+    ligar: "Ligar o lembrete",
+    guarda:
+      "O servidor guarda só o endereço de notificação deste aparelho, o horário, o fuso e o último dia em que você completou tudo. Suas metas e textos não saem daqui.",
+  },
+  plano: {
+    titulo: "Aviso do estudo",
+    explica:
+      "Um toque por dia, do começo ao fim do plano, com a missão de hoje e o andamento. Já cumpriu? O dia fica em silêncio. Com este aviso ligado, o lembrete diário deixa de falar do plano.",
+    ligar: "Ligar o aviso",
+    guarda:
+      "Para este aviso, o servidor guarda o endereço de notificação deste aparelho, o horário, o fuso, o primeiro e o último dia do plano e o último dia em que você cumpriu a missão.",
+  },
+};
+
+export function FolhaLembrete({
+  qual,
+  estado,
+  hoje,
+  fechar,
+}: {
+  qual: Qual;
+  estado: Estado;
+  hoje: Dia;
+  fechar: () => void;
+}) {
+  const t = TEXTOS[qual];
+  const [lembrete, setLembrete] = useState(() => lerLembrete(qual));
+  const [hora, setHora] = useState(lembrete?.hora ?? HORA_PADRAO[qual]);
   const [chave, setChave] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -27,7 +62,11 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
   const falta = oQueFalta();
   const ligado = lembrete?.situacao === "ligado";
   // Com o dia completo, o próximo lembrete é o de amanhã.
-  const recado = notificacaoDoDia(estado, diaCompleto(estado, hoje) ? somarDias(hoje, 1) : hoje);
+  const doDia = paraOLembrete(estado);
+  const recado =
+    qual === "dia"
+      ? notificacaoDoDia(doDia, diaCompleto(doDia, hoje) ? somarDias(hoje, 1) : hoje)
+      : Object.values(avisosDoPlano(estado, hoje))[0];
 
   // A chave chega antes do toque, para o pedido de permissão sair direto dele.
   useEffect(() => {
@@ -53,15 +92,14 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
   };
 
   return (
-    <Folha titulo="Lembrete diário" fechar={fechar}>
-      <p>
-        Um toque por dia, só com o que ainda estiver em aberto: o misogi, os hábitos e as metas do dia. Fez tudo antes?
-        O dia fica em silêncio.
-      </p>
-      <div class="previa">
-        <b>{recado.titulo}</b>
-        <span>{recado.corpo}</span>
-      </div>
+    <Folha titulo={t.titulo} fechar={fechar}>
+      <p>{t.explica}</p>
+      {recado && (
+        <div class="previa">
+          <b>{recado.titulo}</b>
+          <span>{recado.corpo}</span>
+        </div>
+      )}
       {falta && (
         <p class="falta">
           <b>{falta}</b>
@@ -74,15 +112,18 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
             type="button"
             class="principal"
             disabled={!chave || !hora || ocupado || (ligado && hora === lembrete?.hora)}
-            onClick={() =>
+            onClick={() => {
+              const perto = horarioPerto(hora, qual);
+              if (perto) return setErro(`O outro aviso toca às ${perto}. Deixe pelo menos uma hora entre os dois.`);
               fazer(async () => {
-                setLembrete(await ligar(hora, chave as string));
+                setLembrete(await ligar(qual, estado, hora, chave as string));
                 await atualizar(estado, hoje).catch(() => {});
-                return `Combinado. Todo dia às ${hora}.`;
-              })
-            }
+                const inicio = qual === "plano" && estado.plano ? inicioDoPlano(estado.plano) : hoje;
+                return `Combinado. Todo dia às ${hora}${inicio > hoje ? `, a partir de ${diaLongo(inicio)}` : ""}.`;
+              });
+            }}
           >
-            {ligado ? (hora === lembrete?.hora ? `Ligado, às ${hora}` : "Mudar o horário") : "Ligar o lembrete"}
+            {ligado ? (hora === lembrete?.hora ? `Ligado, às ${hora}` : "Mudar o horário") : t.ligar}
           </button>
           {ligado && (
             <div class="acoes">
@@ -91,7 +132,7 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
                 disabled={ocupado}
                 onClick={() =>
                   fazer(async () => {
-                    await testar(lembrete);
+                    await testar(lembrete, qual);
                     return "Enviado. Ele chega em alguns segundos. No modo silencioso, aparece sem som.";
                   })
                 }
@@ -103,8 +144,9 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
                 disabled={ocupado}
                 onClick={() =>
                   fazer(async () => {
-                    setLembrete(await desligar(lembrete));
-                    return "Lembrete desligado.";
+                    setLembrete(await desligar(lembrete, qual));
+                    await atualizar(estado, hoje).catch(() => {});
+                    return "Desligado.";
                   })
                 }
               >
@@ -116,8 +158,7 @@ export function FolhaLembrete({ estado, hoje, fechar }: { estado: Estado; hoje: 
       )}
       <Erro texto={erro} />
       <p class="dica" aria-live="polite">
-        {aviso ||
-          "O servidor guarda só o endereço de notificação deste aparelho, o horário, o fuso e o último dia em que você completou tudo. Suas metas e textos não saem daqui."}
+        {aviso || t.guarda}
       </p>
     </Folha>
   );

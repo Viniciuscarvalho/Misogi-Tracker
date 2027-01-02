@@ -25,6 +25,13 @@ Base: a imagem "a turma da obra".
 
 Revisado com os critérios da skill [impeccable](https://github.com/pbakaus/impeccable).
 
+## A subida do plano
+
+- A semana é uma escada: um degrau por missão, e a altura é o que ela vale. Verde é feito, branco é hoje, e o coração marca a falta que uma vida segurou.
+- Cada fase tem alguém da turma, com a ferramenta do que se aprende nela. Quem sobe para no último degrau cumprido e só levanta os braços quando a semana passa.
+- O chefão é um daruma: o primeiro olho é o voto, o segundo só é pintado quando ele é vencido. O torii continua só do misogi.
+- Tocar em quem sobe, no chefão ou num degrau muda a fala do balão. Ninguém cobra: a falta é um degrau que espera.
+
 ## Movimento
 
 Segue as regras da impeccable: mover só para confirmar um toque, mostrar uma mudança ou dizer de onde a tela veio.

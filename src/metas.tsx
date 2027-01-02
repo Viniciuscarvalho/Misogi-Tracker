@@ -28,7 +28,7 @@ import {
   tirarDoDia,
 } from "./dominio";
 import { Icone } from "./pecas";
-import { idDaRotina, rotinaDe } from "./plano";
+import { doDiaNoPlano, idDaRotina } from "./plano";
 import { LinhaDoPlano } from "./telas/plano";
 import type { TelaProps } from "./telas/tipos";
 import { contar, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, tituloDoPeriodo } from "./textos";
@@ -149,12 +149,13 @@ export function MetasDoDia({
   const [repete, setRepete] = useState(false);
   const metas = metasDoDia(estado, dia).filter((m) => editavel || m.area !== "misogi");
   const { plano } = estado;
-  const rotina = editavel && plano && rotinaDe(plano, dia);
+  const doPlano = editavel && plano && doDiaNoPlano(plano, dia);
   return (
     <ul class="lista">
-      {rotina && (
+      {doPlano && (
         <LinhaDoPlano
-          texto={rotina}
+          texto={doPlano.texto}
+          links={doPlano.links}
           nota={plano.titulo}
           feito={fezDoPlano(estado, idDaRotina(dia))}
           marcar={() => mudar((e) => marcarPlano(e, idDaRotina(dia)))}

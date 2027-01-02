@@ -52,13 +52,22 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   e.waitUntil((async () => {
     let recado = { titulo: "Misogi", corpo: "Um passo pequeno hoje já conta." };
+    let qual = "dia";
     try {
       const d = new Date();
       const dia = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-      const guardados = await (await caches.open("lembrete")).match("./recados");
-      recado = (await guardados.json())[dia] || recado;
+      const gaveta = await caches.open("lembrete");
+      const avisos = (await (await gaveta.match("./avisos")).json()).sort((a, b) => (a.hora < b.hora ? -1 : 1));
+      // São dois avisos e o push é vazio: vale o último horário que já passou, com um minuto de folga.
+      const agora = new Date(d.getTime() + 60000).toTimeString().slice(0, 5);
+      let aviso = avisos.filter((a) => a.hora <= agora).at(-1) || avisos.at(-1);
+      const teste = await (await gaveta.match("./teste"))?.json();
+      await gaveta.delete("./teste");
+      if (teste && Date.now() < teste.ate) aviso = avisos.find((a) => a.qual === teste.qual) || aviso;
+      qual = aviso.qual;
+      recado = aviso.recados[dia] || Object.values(aviso.recados)[0] || recado;
     } catch {}
-    await self.registration.showNotification(recado.titulo, { body: recado.corpo, icon: "icone-192.png", tag: "misogi-dia" });
+    await self.registration.showNotification(recado.titulo, { body: recado.corpo, icon: "icone-192.png", tag: "misogi-" + qual });
   })());
 });
 self.addEventListener("notificationclick", (e) => {

@@ -127,7 +127,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
       {convidar && (
         <section class="convite">
           <h2>Quer um toque por dia?</h2>
-          <p>Às {HORA_PADRAO}, ou na hora que você escolher. Só nos dias em que ainda houver algo em aberto.</p>
+          <p>Às {HORA_PADRAO.dia}, ou na hora que você escolher. Só nos dias em que ainda houver algo em aberto.</p>
           <div>
             <button type="button" class="principal" onClick={() => abrir({ tipo: "lembrete" })}>
               Ver o lembrete
@@ -136,7 +136,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
               type="button"
               class="texto"
               onClick={() => {
-                guardarLembrete({ id: crypto.randomUUID(), hora: HORA_PADRAO, situacao: "dispensado" });
+                guardarLembrete({ id: crypto.randomUUID(), hora: HORA_PADRAO.dia, situacao: "dispensado" });
                 setDispensou(true);
               }}
             >
@@ -216,7 +216,7 @@ export function Hoje({ estado, mudar, hoje, abrir, verMetas }: TelaProps) {
       </section>
 
       {anoDe(dia) === estado.ano && (
-        <PlanoEmHoje estado={estado} dia={dia} hoje={hoje} mudar={mudar} verMetas={verMetas} />
+        <PlanoEmHoje abrir={abrir} estado={estado} dia={dia} hoje={hoje} mudar={mudar} verMetas={verMetas} />
       )}
 
       {anoDe(dia) === estado.ano && (

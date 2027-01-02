@@ -1,6 +1,7 @@
 import {
   correnteMisogi,
   type Dia,
+  diaDaSemana,
   diaDoAno,
   diasNoAno,
   type Estado,
@@ -9,7 +10,9 @@ import {
   limitarAoAno,
   somarDias,
 } from "./dominio";
-import { contar } from "./textos";
+import { paraCompensar, placarDaSemana, sequencia, venceu } from "./jogo";
+import { doDiaNoPlano, fimDoPlano, inicioDoPlano, semanaDe } from "./plano";
+import { contar, SEMANA } from "./textos";
 
 export interface Recado {
   titulo: string;
@@ -114,4 +117,43 @@ export function recadosAdiante(e: Estado, hoje: Dia, quantos = 120): Record<Dia,
     if (limitarAoAno(d, e.ano) === d) recados[d] = notificacaoDoDia(e, d);
   }
   return recados;
+}
+
+/** O aviso da manhã: a missão do dia e, quando dá para saber, o que ela muda no jogo. */
+export function avisoDoPlano(e: Estado, dia: Dia, hoje: Dia): Recado | null {
+  const { plano } = e;
+  const doDia = plano && doDiaNoPlano(plano, dia);
+  if (!plano || !doDia) return null;
+  const i = semanaDe(plano, dia);
+  const missao = curto((doDia.texto.split(/\. /)[0] as string).replace(/\.$/, ""), 130);
+  const frases = [`${missao}.`];
+  const { jogo } = plano;
+  const fase = plano.fases.find((f) => f.inicio <= dia && dia <= f.fim);
+  const nome = fase?.nome || fase?.titulo;
+  if (jogo && fase?.chefao && !venceu(e, fase) && dia >= somarDias(fase.fim, -2))
+    frases.push(`É a reta final da fase ${nome}: o chefão espera você até domingo.`);
+  // De depois de amanhã em diante o andamento ainda vai mudar: aí o aviso fala só da missão.
+  else if (jogo && doDia.pontos > 0 && dia <= somarDias(hoje, 1)) {
+    const { pontos, passou } = placarDaSemana(plano, i);
+    const { seguidos } = sequencia(plano, dia);
+    const devida = paraCompensar(plano, dia).at(-1);
+    if (passou) frases.push("A semana já passou, e esta é por sua conta.");
+    else if (pontos + doDia.pontos >= jogo.passa) frases.push("Com esta, você passa de semana.");
+    else if (devida && [0, 6].includes(diaDaSemana(dia)))
+      frases.push(`Se sobrar tempo, a missão de ${SEMANA[diaDaSemana(devida.dia)]} ainda vale os pontos dela.`);
+    else if (seguidos > 1) frases.push(`${seguidos} dias seguidos. Este pode ser o próximo.`);
+    else frases.push(`Vale ${contar(doDia.pontos, "ponto", "pontos")}.`);
+  }
+  return { titulo: `${plano.titulo}, semana ${i + 1} de ${plano.semanas.length}`, corpo: frases.join(" ") };
+}
+
+export function avisosDoPlano(e: Estado, hoje: Dia): Record<Dia, Recado> {
+  const avisos: Record<Dia, Recado> = {};
+  if (!e.plano) return avisos;
+  const inicio = inicioDoPlano(e.plano);
+  for (let d = hoje > inicio ? hoje : inicio; d <= fimDoPlano(e.plano); d = somarDias(d, 1)) {
+    const a = avisoDoPlano(e, d, hoje);
+    if (a) avisos[d] = a;
+  }
+  return avisos;
 }

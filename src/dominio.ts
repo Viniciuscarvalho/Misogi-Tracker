@@ -1,6 +1,6 @@
 /** Regras do Misogi. Tudo aqui é puro: sem relógio, sem tela e sem armazenamento. */
 
-import { ehDoPlano, idDaRotina, lerPlano, type Plano, rotinaDe, semanaDe } from "./plano";
+import { doDiaNoPlano, ehDoPlano, idDaRotina, lerPlano, type Plano, semanaDe } from "./plano";
 
 /** Dia no formato AAAA-MM-DD, sempre no calendário local da pessoa. */
 export type Dia = string;
@@ -86,6 +86,8 @@ export interface Estado {
   doDia: MetaDoDia[];
   /** O plano que vem do Claude. As metas dele ficam em `metas`; `feitos` guarda as semanas e a rotina. */
   plano: (Plano & { feitos: string[] }) | null;
+  /** O que a pessoa ganha ao vencer cada fase do plano, pelo período da fase. Não sai do aparelho. */
+  premios: Record<string, string>;
 }
 
 // ---------- calendário ----------
@@ -251,7 +253,7 @@ export function marcarPlano(e: Estado, id: string): Estado {
 }
 export const fezDoPlano = (e: Estado, id: string): boolean => e.plano?.feitos.includes(id) ?? false;
 const rotinaAberta = (e: Estado, d: Dia): string | null =>
-  e.plano && !fezDoPlano(e, idDaRotina(d)) ? rotinaDe(e.plano, d) : null;
+  e.plano && !fezDoPlano(e, idDaRotina(d)) ? (doDiaNoPlano(e.plano, d)?.texto ?? null) : null;
 /** O que falta na semana do plano em que o dia cai. */
 const semanaAberta = (e: Estado, d: Dia) => {
   const semana = e.plano?.semanas[semanaDe(e.plano, d)];
@@ -475,6 +477,7 @@ export function novoEstado(ano: number, misogi: Omit<Misogi, "concluidoEm">): Es
     metas: [],
     doDia: [],
     plano: null,
+    premios: {},
   };
 }
 
@@ -565,6 +568,7 @@ export function lerEstado(x: unknown): Estado | null {
     diasMisogi: e.diasMisogi ?? [],
     doDia: e.doDia ?? [],
     plano: planoLido(x.plano),
+    premios: obj(x.premios) && Object.values(x.premios).every(txt) ? e.premios : {},
     habitos: e.habitos.map((h) => h && { ...h, area: h.area ?? null }),
     metas: e.metas.map((m) => ({ ...m, area: m.area ?? null, meses: m.meses ?? [], desde: m.desde ?? 1 })),
   };
