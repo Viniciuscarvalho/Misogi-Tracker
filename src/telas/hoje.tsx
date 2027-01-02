@@ -25,6 +25,7 @@ import {
   minhasMetasDe,
   mudarMeta,
   pecasDaArea,
+  periodoDaChave,
   periodoDe,
   porArea,
   proximaDaArea,
@@ -33,12 +34,28 @@ import {
   trimestreDe,
 } from "../dominio";
 import { recadoDoDia } from "../encorajar";
+import {
+  andamento,
+  contaRefeita,
+  ehFatiada,
+  fatiasDoDia,
+  folgas,
+  type MetaFatiada,
+  marcarFatia,
+  medida,
+  paraQuebrar,
+  passoDoDia,
+  pedaco,
+  semNumero,
+  semPassos,
+  valorDoDia,
+} from "../fatia";
 import { guardarLembrete, HORA_PADRAO, lerLembrete } from "../lembrete";
 import { fraseDaObra, Obra } from "../obras";
-import { Icone, Passagem } from "../pecas";
+import { Barra, Icone, Passagem } from "../pecas";
 import { Personagem, Turma } from "../personagens";
 import { doDiaNoPlano, fimDoPlano, idDaRotina, inicioDoPlano, semanaDe } from "../plano";
-import { contar, diaLongo, mesCurto, NOME_DA_AREA, nomeDoMes, PERIODOS, SEMANA } from "../textos";
+import { contar, diaLongo, mesCurto, NOME_DA_AREA, NOME_DO_PERIODO, nomeDoMes, PERIODOS, SEMANA } from "../textos";
 import { type Arrumada, type Medida, pendurar } from "../varal";
 import type { TelaProps } from "./tipos";
 
@@ -57,6 +74,12 @@ interface Placa extends Medida {
   id: string;
   area: Area | null;
   rotulo: string;
+  /** O pedaço do dia, em letra grande. */
+  numero?: string;
+  /** Uma linha abaixo do texto. */
+  nota?: string;
+  /** Quanto da meta já andou, de 0 a 1. */
+  barra?: { parte: number; texto: string };
   /** `null`: não é algo a cumprir, só um convite. */
   feita: boolean | null;
   tocar: () => void;
@@ -65,11 +88,49 @@ interface Placa extends Medida {
   avanco?: Botao;
   /** Abre os detalhes, ao lado do check. */
   detalhes?: () => void;
+  nomeDosDetalhes?: string;
+}
+
+const NUMERO_GRANDE = 30;
+const NOTA = 18;
+/** O pedaço de hoje de uma meta. Marcado, troca o nome da meta pelo que ela já andou. */
+function placaDaFatia(m: MetaFatiada, ano: number, dia: Dia, { mudar, abrir }: Ferramentas): Placa {
+  const { corte } = m.fatia;
+  const feito = valorDoDia(m.fatia, dia);
+  const misogi = m.area === "misogi";
+  const comum = {
+    id: m.id,
+    area: m.area,
+    larga: misogi,
+    extra: 0,
+    canto: misogi ? 78 : 30,
+    rotulo: misogi ? "O passo do misogi" : m.area ? NOME_DA_AREA[m.area] : "Sem área",
+    feita: feito > 0,
+    tocar: () => mudar((x) => marcarFatia(x, m.id, dia)),
+    detalhes: () => abrir({ tipo: "fatia", id: m.id, dia }),
+    nomeDosDetalhes: `Ver o caminho: ${m.texto}`,
+  };
+  if (corte.tipo === "passos")
+    return { ...comum, texto: passoDoDia(m.fatia, dia), linhas: 3, nota: m.texto, junto: NOTA };
+  const numero = { linhas: 2, reserva: misogi ? 1 : 2, junto: NUMERO_GRANDE };
+  const andou = andamento(m, dia, ano).texto;
+  if (corte.tipo === "dias") {
+    const sobram = Math.max(0, folgas(m, dia, ano));
+    const tipo = NOME_DO_PERIODO[periodoDaChave(m.periodo)?.tipo ?? "ano"];
+    const nome = semNumero(m.texto);
+    const sobre = feito ? andou : sobram ? `${contar(sobram, "folga", "folgas")} no ${tipo}` : "cada dia conta";
+    return nome.length <= 10
+      ? { ...comum, ...numero, numero: nome, texto: sobre }
+      : { ...comum, texto: nome, linhas: 2, nota: sobre, junto: NOTA };
+  }
+  const hoje = medida(m.fatia, feito || pedaco(m, dia, ano));
+  return { ...comum, ...numero, numero: hoje, texto: feito ? andou : m.texto };
 }
 
 type Ferramentas = Pick<TelaProps, "mudar" | "abrir"> & { hoje: Dia; dispensar: () => void; convidar: boolean };
 
-function placasDoDia(e: Estado, dia: Dia, { mudar, abrir, hoje, dispensar, convidar }: Ferramentas): Placa[] {
+function placasDoDia(e: Estado, dia: Dia, ferramentas: Ferramentas): Placa[] {
+  const { mudar, abrir, hoje, dispensar, convidar } = ferramentas;
   const simples = { larga: false, extra: 0 };
   if (anoDe(hoje) > e.ano)
     return [
@@ -86,7 +147,21 @@ function placasDoDia(e: Estado, dia: Dia, { mudar, abrir, hoje, dispensar, convi
   if (anoDe(dia) !== e.ano) return [];
   const placas: Placa[] = [];
   const metas = metasDoDia(e, dia);
-  if (!fezMisogi(e, dia) && !metas.some((m) => m.area === "misogi"))
+  const pedacos = fatiasDoDia(e, dia);
+  const temFatia = e.metas.some(ehFatiada);
+  // Quem já tem metas não precisa inventar o assunto do dia: ele sai delas.
+  if (!temFatia && dia === hoje && paraQuebrar(e, hoje).length > 0)
+    placas.push({
+      ...simples,
+      larga: true,
+      id: "quebrar",
+      area: null,
+      rotulo: "Sem inventar um assunto por dia",
+      texto: "Quebrar minhas metas em dias",
+      feita: null,
+      tocar: () => abrir({ tipo: "quebrar" }),
+    });
+  else if (!temFatia && !fezMisogi(e, dia) && !metas.some((m) => m.area === "misogi"))
     placas.push({
       ...simples,
       id: "passo",
@@ -96,8 +171,19 @@ function placasDoDia(e: Estado, dia: Dia, { mudar, abrir, hoje, dispensar, convi
       feita: null,
       tocar: () => abrir({ tipo: "metas", tempo: "dia", dia, area: "misogi" }),
     });
-  for (const m of porArea(metas).flatMap((g) => g.metas))
-    placas.push({
+  const doDia: Placa[] = pedacos.map((m) => placaDaFatia(m, e.ano, dia, ferramentas));
+  for (const m of e.metas.filter(ehFatiada).filter((x) => dia === hoje && semPassos(x, dia)))
+    doDia.push({
+      ...simples,
+      id: m.id,
+      area: m.area,
+      rotulo: m.texto,
+      texto: "Todos os passos feitos. E agora?",
+      feita: null,
+      tocar: () => abrir({ tipo: "fatia", id: m.id, dia }),
+    });
+  for (const m of metas)
+    doDia.push({
       ...simples,
       id: m.id,
       area: m.area,
@@ -106,6 +192,7 @@ function placasDoDia(e: Estado, dia: Dia, { mudar, abrir, hoje, dispensar, convi
       feita: m.feitas.includes(dia),
       tocar: () => mudar((x) => checarDoDia(x, m.id, dia)),
     });
+  placas.push(...porArea(doDia).flatMap((g) => g.metas));
 
   const { plano } = e;
   if (plano && dia <= fimDoPlano(plano)) {
@@ -211,25 +298,43 @@ function placasDoPeriodo(e: Estado, tipo: TipoPeriodo, dia: Dia, { mudar, abrir 
         tocar: () => abrir({ tipo: "metas", tempo: tipo, dia }),
       },
     ];
-  return metas.map((m) => ({
-    id: m.id,
-    area: m.area,
-    rotulo: m.area ? NOME_DA_AREA[m.area] : "Sem área",
-    texto: m.texto,
-    larga: tipo !== "mes",
-    extra: tipo !== "mes" && !m.feita ? 40 : 0,
-    canto: m.feita ? 34 : 0,
-    feita: m.feita,
-    tocar: () => mudar((x) => mudarMeta(x, m.id, { feita: !m.feita })),
-    avanco:
-      tipo !== "mes" && !m.feita
-        ? {
-            nome: `Avancei em ${nomeDoMes(mes)}`,
-            ligado: checada(m, mes),
-            tocar: () => mudar((x) => checarMeta(x, m.id, mes)),
-          }
-        : undefined,
-  }));
+  return metas.map((m) => {
+    const andou = ehFatiada(m) ? andamento(m, dia, e.ano) : null;
+    return andou
+      ? {
+          id: m.id,
+          area: m.area,
+          rotulo: m.area ? NOME_DA_AREA[m.area] : "Sem área",
+          texto: m.texto,
+          larga: true,
+          extra: 40,
+          canto: m.feita ? 78 : 44,
+          feita: m.feita,
+          tocar: () => mudar((x) => mudarMeta(x, m.id, { feita: !m.feita })),
+          barra: { parte: Math.min(1, andou.tem / andou.de), texto: andou.texto },
+          detalhes: () => abrir({ tipo: "fatia", id: m.id, dia }),
+          nomeDosDetalhes: `Ver o caminho: ${m.texto}`,
+        }
+      : {
+          id: m.id,
+          area: m.area,
+          rotulo: m.area ? NOME_DA_AREA[m.area] : "Sem área",
+          texto: m.texto,
+          larga: tipo !== "mes",
+          extra: tipo !== "mes" && !m.feita ? 40 : 0,
+          canto: m.feita ? 34 : 0,
+          feita: m.feita,
+          tocar: () => mudar((x) => mudarMeta(x, m.id, { feita: !m.feita })),
+          avanco:
+            tipo !== "mes" && !m.feita
+              ? {
+                  nome: `Avancei em ${nomeDoMes(mes)}`,
+                  ligado: checada(m, mes),
+                  tocar: () => mudar((x) => checarMeta(x, m.id, mes)),
+                }
+              : undefined,
+        };
+  });
 }
 
 let pincel: CanvasRenderingContext2D | null | undefined;
@@ -460,7 +565,7 @@ function PlacaPendurada({ item: p, larga, altura }: Arrumada<Placa>) {
     p.feita ? "feita" : "",
     p.feita === null ? "convite" : "",
     virou.current ? "virou" : "",
-    p.linhas ? "resumida" : "",
+    p.numero || p.nota ? "pedaco" : "",
   ];
   return (
     <div class={classe.join(" ")} style={{ height: `${altura}px` }}>
@@ -475,7 +580,9 @@ function PlacaPendurada({ item: p, larga, altura }: Arrumada<Placa>) {
           onClick={p.tocar}
         >
           <small>{p.rotulo}</small>
-          <b>{p.texto}</b>
+          {p.numero && <strong class={p.numero.length > 6 ? "longo" : ""}>{p.numero}</strong>}
+          <b style={p.linhas ? { "-webkit-line-clamp": String(p.linhas) } : undefined}>{p.texto}</b>
+          {p.nota && <small class="nota-da-placa">{p.nota}</small>}
         </button>
         {p.feita && !p.botoes && (
           <svg class="visto" viewBox="0 0 24 24" aria-hidden="true">
@@ -483,7 +590,12 @@ function PlacaPendurada({ item: p, larga, altura }: Arrumada<Placa>) {
           </svg>
         )}
         {p.detalhes && p.feita !== null && (
-          <button type="button" class="redondo" aria-label={`Abrir ${p.rotulo}`} onClick={p.detalhes}>
+          <button
+            type="button"
+            class="redondo"
+            aria-label={p.nomeDosDetalhes ?? `Abrir ${p.rotulo}`}
+            onClick={p.detalhes}
+          >
             <Icone nome="direita" />
           </button>
         )}
@@ -496,6 +608,12 @@ function PlacaPendurada({ item: p, larga, altura }: Arrumada<Placa>) {
               {b.nota && <span>{b.nota}</span>}
             </button>
           ))}
+        </div>
+      )}
+      {p.barra && (
+        <div class="andou">
+          <Barra parte={p.barra.parte} />
+          <small>{p.barra.texto}</small>
         </div>
       )}
       {p.avanco && (
@@ -547,12 +665,16 @@ function Chao({
   const habitos = habitosDoDia(estado, dia);
   const tri = trimestreDe(hoje) - 1;
   const noAno = anoDe(dia) === estado.ano;
+  const refeita = contaRefeita(estado, dia);
   return (
     <div class="piso" ref={ref}>
       {fala && (
         <div class={fala === "obra" ? "fala obra-fala" : "fala"} role="status">
           {fala === "turma" ? (
-            <p>{recadoDoDia(estado, dia).corpo}</p>
+            <p>
+              {recadoDoDia(estado, dia).corpo}
+              {refeita && <span>{refeita}</span>}
+            </p>
           ) : (
             <p>
               <b>{fraseDaObra(area, total)}</b>

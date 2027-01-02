@@ -197,6 +197,88 @@ test("o hábito se marca completo ou mínimo na própria placa", async () => {
   expect(guardado().marcas).toEqual({});
 });
 
+const metaDoAno = (area: "misogi" | "financeiro" | "pessoal", texto: string, id = "a") => ({
+  id,
+  area,
+  periodo: "ano-1",
+  texto,
+  feita: false,
+  meses: [],
+  desde: 1,
+});
+const botao = (nome: string) =>
+  [...raiz.querySelectorAll("button")].find((b) =>
+    (b.getAttribute("aria-label") ?? b.textContent ?? "").includes(nome),
+  ) as HTMLElement;
+const apertar = (nome: string) => act(() => botao(nome).click());
+
+test("as metas viram o dia em três toques, e marcar o pedaço soma na meta", async () => {
+  await abrirCom({
+    ...estado,
+    metas: [metaDoAno("financeiro", "Guardar 5200 reais"), metaDoAno("pessoal", "Aprender espanhol", "b")],
+  });
+  expect(placa("Qual é o passo de hoje?")).toBeUndefined();
+  act(() => placa("Quebrar minhas metas em dias").querySelector("button")?.click());
+  await apertar("Guardar 5200 reais");
+  await apertar("Pendurar em Hoje");
+  expect(guardadas()[0]).toMatchObject({ fatia: { corte: { tipo: "valor", total: 5200 }, vezes: 5, feitas: [] } });
+  // Ainda há uma meta inteira: a lista volta para a próxima.
+  await apertar("Aprender espanhol");
+  await apertar("Mais");
+  await apertar("Pendurar em Hoje");
+  expect(guardadas()[1]?.fatia?.corte).toEqual({ tipo: "tempo", minutos: 25 });
+  expect(placa("Quebrar minhas metas")).toBeUndefined();
+
+  act(() => placa("Guardar 5200 reais").querySelector("button")?.click());
+  const [feita] = guardadas()[0]?.fatia?.feitas ?? [];
+  expect(guardadas()[0]?.meses).toHaveLength(1);
+  expect(placa("de R$ 5.200").classList.contains("feita")).toBe(true);
+  await tocar("Ano");
+  expect(placa("Guardar 5200 reais").textContent).toContain(`R$ ${feita?.valor} de R$ 5.200`);
+});
+
+test("no caminho da meta dá para anotar outro valor, e tirar do dia pede confirmação", async () => {
+  await abrirCom({ ...estado, metas: [metaDoAno("financeiro", "Guardar 5200 reais")] });
+  act(() => placa("Quebrar minhas metas em dias").querySelector("button")?.click());
+  await apertar("Guardar 5200 reais");
+  await apertar("Pendurar em Hoje");
+  await apertar("Ver o caminho: Guardar 5200 reais");
+  const quanto = raiz.querySelector<HTMLInputElement>(".anotar input") as HTMLInputElement;
+  await act(() => {
+    quanto.value = "1.000";
+    quanto.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await apertar("Anotar");
+  expect(guardadas()[0]?.fatia?.feitas).toMatchObject([{ valor: 1000 }]);
+  expect(raiz.querySelector(".trajeto")?.textContent).toContain("R$ 1.000 de R$ 5.200");
+  await apertar("Tirar do dia");
+  expect(guardadas()[0]?.fatia).toBeDefined();
+  await apertar("Parar e apagar o andamento");
+  expect(guardadas()[0]).toMatchObject({ texto: "Guardar 5200 reais" });
+  expect(guardadas()[0]?.fatia).toBeUndefined();
+});
+
+test("uma lista de passos do misogi puxa o dia, e marcar um passo marca o misogi", async () => {
+  await abrirCom({ ...estado, metas: [metaDoAno("misogi", "Montar a estante")] });
+  act(() => placa("Quebrar minhas metas em dias").querySelector("button")?.click());
+  await apertar("Montar a estante");
+  await tocar("Passos em ordem");
+  await apertar("Pendurar em Hoje");
+  expect(raiz.querySelector(".erro")?.textContent).toBe("Escreva pelo menos um passo.");
+  const lista = raiz.querySelector("textarea") as HTMLTextAreaElement;
+  await act(() => {
+    lista.value = "Medir a parede\n\nCortar as tábuas";
+    lista.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await apertar("Pendurar em Hoje");
+  act(() => placa("Medir a parede").querySelector("button")?.click());
+  expect(guardado().diasMisogi).toHaveLength(1);
+  expect(guardadas()[0]).toMatchObject({
+    feita: false,
+    fatia: { corte: { passos: ["Medir a parede", "Cortar as tábuas"] } },
+  });
+});
+
 test("o endereço do plano cabe inteiro no campo", async () => {
   await tocar("Trazer um plano do Claude");
   const c = raiz.querySelector<HTMLInputElement>('dialog input[type="url"]');

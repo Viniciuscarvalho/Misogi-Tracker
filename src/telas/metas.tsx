@@ -164,7 +164,7 @@ function DoPeriodo({
       <Passagem ordem={p.n}>
         <section>
           <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
-          <ListaDoPeriodo estado={estado} periodo={p} mudar={mudar} hoje={hoje} />
+          <ListaDoPeriodo estado={estado} periodo={p} mudar={mudar} hoje={hoje} abrir={abrir} />
           {tipo !== "mes" && metas.length > 0 && (
             <p class="livre">O quadrado conclui a meta. Os círculos marcam os meses em que você avançou.</p>
           )}

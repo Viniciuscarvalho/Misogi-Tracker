@@ -58,7 +58,16 @@ interface CampoProps {
   maxLength?: number;
 }
 
-export function Campo({ rotulo, valor, mudar, dica, linhas, type, maxLength = 80, ...resto }: CampoProps) {
+export function Campo({
+  rotulo,
+  valor,
+  mudar,
+  dica,
+  linhas,
+  type,
+  maxLength = linhas ? 300 : 80,
+  ...resto
+}: CampoProps) {
   const id = useId();
   // Os tipos do Preact separam "text" e "date" em ramos diferentes; para este campo os dois são iguais.
   const tipo = { type: type ?? "text" } as { type: "text" };
@@ -71,7 +80,7 @@ export function Campo({ rotulo, valor, mudar, dica, linhas, type, maxLength = 80
           rows={linhas}
           value={valor}
           placeholder={resto.placeholder}
-          maxLength={300}
+          maxLength={maxLength}
           onInput={(e) => mudar(e.currentTarget.value)}
         />
       ) : (
@@ -99,6 +108,7 @@ const ICONES = {
   esquerda: <path d="M15 5L8 12L15 19" />,
   direita: <path d="M9 5L16 12L9 19" />,
   vida: <path d="M12 20L4.5 12.5A4.6 4.6 0 0 1 12 7.2A4.6 4.6 0 0 1 19.5 12.5Z" />,
+  menos: <path d="M5 12H19" />,
   mais: <path d="M12 5V19M5 12H19" />,
 };
 export const Icone = ({ nome }: { nome: keyof typeof ICONES }) => (
@@ -129,5 +139,12 @@ export const EtiquetaDaArea = ({ area }: { area: Area | null }) => (
   <span class={`etiqueta ${area === "misogi" ? "do-misogi" : ""} ${area ? "" : "sem-area"}`}>
     {area === "misogi" && <Icone nome="misogi" />}
     {area ? NOME_DA_AREA[area] : "Escolher a área"}
+  </span>
+);
+
+/** Quanto já andou, de 0 a 1. Um começo pequeno também aparece. */
+export const Barra = ({ parte }: { parte: number }) => (
+  <span class="medidor" aria-hidden="true">
+    <i style={{ transform: `scaleX(${parte > 0 ? Math.max(0.02, Math.min(1, parte)) : 0})` }} />
   </span>
 );

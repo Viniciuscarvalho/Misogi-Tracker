@@ -8,8 +8,12 @@ export interface Medida {
   extra: number;
   /** Até quantas linhas do texto mostrar. O resto fica para quem abrir os detalhes. */
   linhas?: number;
-  /** O que fica à direita do texto na placa larga, em pixels. */
+  /** O que fica à direita do texto, em pixels. */
   canto?: number;
+  /** O número grande acima do texto ou a nota abaixo dele, em pixels. */
+  junto?: number;
+  /** Guarda lugar para este tanto de linhas, para a placa não mudar de tamanho ao ser marcada. */
+  reserva?: number;
 }
 /** A largura de um texto, em pixels. Na tela, vem da própria fonte. */
 export type Regua = (texto: string) => number;
@@ -61,7 +65,10 @@ export function pendurar<T extends Medida>(
   regua?: Regua,
 ): Arrumada<T>[][] {
   const estreita = (largura - 10) / 2 - 20;
-  const curta = (m: T | undefined) => m && !m.larga && linhasDe(m.texto, estreita, regua) <= MAX_ESTREITA;
+  const linhas = (m: T, espaco: number, limite: number) =>
+    Math.max(m.reserva ?? 1, Math.min(m.linhas ?? limite, linhasDe(m.texto, espaco - (m.canto ?? 0), regua)));
+  const naEstreita = (m: T) => linhas(m, estreita, MAX_ESTREITA + 1);
+  const curta = (m: T | undefined) => m && !m.larga && naEstreita(m) <= MAX_ESTREITA;
   const levas: Arrumada<T>[][] = [[]];
   let usada = 0;
   for (let i = 0; i < itens.length; ) {
@@ -69,12 +76,11 @@ export function pendurar<T extends Medida>(
     const b = itens[i + 1];
     let linha: Arrumada<T>[];
     if (curta(a) && b && curta(b)) {
-      const n = Math.max(linhasDe(a.texto, estreita, regua), linhasDe(b.texto, estreita, regua));
-      const h = 20 + ROTULO + n * LINHA + 8;
+      const h = 20 + ROTULO + 8 + Math.max(...[a, b].map((m) => naEstreita(m) * LINHA + (m.junto ?? 0)));
       linha = [a, b].map((item) => ({ item, larga: false, altura: h }));
     } else {
-      const n = Math.min(a.linhas ?? MAX_LARGA, linhasDe(a.texto, largura - 26 - (a.canto ?? 0), regua));
-      linha = [{ item: a, larga: true, altura: 16 + ROTULO + n * LINHA + 8 + a.extra }];
+      const n = linhas(a, largura - 26, MAX_LARGA);
+      linha = [{ item: a, larga: true, altura: 16 + ROTULO + n * LINHA + 8 + a.extra + (a.junto ?? 0) }];
     }
     const h = (linha[0] as Arrumada<T>).altura + VAO;
     if (usada > 0 && altura > 0 && usada + h > altura + VAO) {
