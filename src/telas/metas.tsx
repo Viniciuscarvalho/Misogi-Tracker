@@ -1,8 +1,6 @@
 import { useState } from "preact/hooks";
 import { Caminho, Pedra } from "../caminho";
 import {
-  type Area,
-  chavePeriodo,
   type Dia,
   diaDaSemana,
   diaDoAno,
@@ -11,7 +9,6 @@ import {
   inicioDoMes,
   intervalo,
   limitarAoAno,
-  mesAtual,
   minhasMetasDe,
   type Periodo,
   periodoDe,
@@ -20,7 +17,7 @@ import {
   situacaoDoDia,
   somarDias,
 } from "../dominio";
-import { AvancoPorArea, MetasDoDia, MetasEditaveis, NovaMeta } from "../metas";
+import { AvancoPorArea, ListaDoPeriodo, MetasDoDia } from "../metas";
 import { Icone, Passagem } from "../pecas";
 import { diaCurto, diaLongo, fraseDoPeriodo, PERIODOS, SEMANA, tituloDoPeriodo } from "../textos";
 import { PaginaDoPlano } from "./plano";
@@ -108,7 +105,7 @@ function DoDia({ estado, mudar, hoje }: Pick<TelaProps, "estado" | "mudar" | "ho
       </header>
       <Passagem ordem={diaDoAno(dia)}>
         <p class="livre antes">{diaLongo(dia)}</p>
-        <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} editavel />
+        <MetasDoDia key={dia} estado={estado} dia={dia} hoje={hoje} mudar={mudar} />
       </Passagem>
     </>
   );
@@ -155,8 +152,6 @@ function DoPeriodo({
   abrir,
 }: Pick<TelaProps, "estado" | "mudar" | "hoje" | "abrir"> & { tipo: Periodo["tipo"] }) {
   const [p, setP] = useState<Periodo>(() => periodoDe(tipo, limitarAoAno(hoje, estado.ano)));
-  const [area, setArea] = useState<Area | null>(null);
-  const chave = chavePeriodo(p);
   const metas = minhasMetasDe(estado, p);
   return (
     <>
@@ -169,33 +164,7 @@ function DoPeriodo({
       <Passagem ordem={p.n}>
         <section>
           <h2>Metas {tipo === "ano" ? "do ano" : tipo === "mes" ? "do mês" : `do ${tipo}`}</h2>
-          <ul class="lista">
-            <MetasEditaveis estado={estado} metas={metas} mudar={mudar} hoje={hoje} />
-            <li>
-              <NovaMeta
-                key={chave}
-                area={area}
-                escolher={setArea}
-                guardar={(t) =>
-                  mudar((e) => ({
-                    ...e,
-                    metas: [
-                      ...e.metas,
-                      {
-                        id: crypto.randomUUID(),
-                        periodo: chave,
-                        area,
-                        texto: t,
-                        feita: false,
-                        meses: [],
-                        desde: Math.max(1, mesAtual(e, hoje)),
-                      },
-                    ],
-                  }))
-                }
-              />
-            </li>
-          </ul>
+          <ListaDoPeriodo estado={estado} periodo={p} mudar={mudar} hoje={hoje} />
           {tipo !== "mes" && metas.length > 0 && (
             <p class="livre">O quadrado conclui a meta. Os círculos marcam os meses em que você avançou.</p>
           )}

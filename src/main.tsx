@@ -3,6 +3,7 @@ import { App } from "./app";
 import { armazemLocal } from "./armazem";
 import { manterAtualizado } from "./versao";
 import "./estilo.css";
+import "./portal.css";
 
 render(<App armazem={armazemLocal(localStorage)} />, document.getElementById("app") as HTMLElement);
 

@@ -175,6 +175,11 @@ export function App({ armazem }: { armazem: Armazem }) {
           ler={() => atual.current}
           fechar={() => setFolha(null)}
           virarAno={virarAno}
+          abrir={setFolha}
+          verMetas={(d) => {
+            setFolha(null);
+            ir("metas", d);
+          }}
         />
       )}
     </>

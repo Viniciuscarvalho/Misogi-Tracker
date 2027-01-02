@@ -44,6 +44,7 @@ O servidor (`servidor/mcp.ts` e a classe `Planos`) guarda só o plano e a lista 
 | --- | --- |
 | `src/dominio.ts` | As regras, sem tela e sem relógio: corrente, mínimo viável, períodos, validação dos dados |
 | `src/plano.ts` | O formato do plano, usado pelo app e pelo servidor |
+| `src/varal.ts` | Como as placas do portal cabem na altura da tela |
 | `src/armazem.ts` | Gravação no aparelho |
 | `src/personagens.tsx` | Os quatro personagens e os desenhos das aventuras, em SVG |
 | `servidor/` | O Worker: entrega o app, manda o lembrete e guarda o plano |
